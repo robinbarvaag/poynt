@@ -20,7 +20,7 @@ interface ServicePageProps {
 }
 
 async function getServicePageData(slug: string) {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 

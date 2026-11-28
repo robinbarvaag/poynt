@@ -16,7 +16,7 @@ interface CaseStudyPageProps {
 }
 
 async function getCaseStudy(slug: string) {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   // Invalideres via cacheTag("cms") ved publisering — se lib/revalidate-cms.ts.
   cacheLife("max");

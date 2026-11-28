@@ -12,7 +12,7 @@ export const CONTACT_FORM_TITLE = "Kontakt";
  * nøyaktig samme skjema.
  */
 export async function getContactForm(): Promise<Form | null> {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 

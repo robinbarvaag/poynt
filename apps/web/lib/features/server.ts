@@ -15,7 +15,7 @@ import {
  * admin slår gjennom umiddelbart.
  */
 export async function getFeatureFlags(): Promise<FeatureFlags> {
-  "use cache";
+  "use cache: remote";
   cacheTag("features");
   cacheLife("minutes");
 

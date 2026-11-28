@@ -14,7 +14,7 @@ import { getPayload } from "payload";
  * «tidligere» av seg selv uten at noen publiserer.
  */
 async function getEventsPageData() {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("hours");
 

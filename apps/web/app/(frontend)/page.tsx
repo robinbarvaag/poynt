@@ -7,7 +7,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getPayload } from "payload";
 
 async function getHomepage() {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 

@@ -19,7 +19,7 @@ interface ModalPageProps {
  * tjenestesiden i stedet.
  */
 async function getService(slug: string) {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 

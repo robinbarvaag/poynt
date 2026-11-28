@@ -14,7 +14,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getPayload } from "payload";
 
 async function getPodcastPageData() {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("hours");
 

@@ -10,7 +10,7 @@ import { SEAT_STATUSES } from "./capacity";
  */
 
 export async function getPublishedEvent(slug: string) {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 
@@ -25,7 +25,7 @@ export async function getPublishedEvent(slug: string) {
 }
 
 export async function getPublishedEvents() {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 
@@ -42,7 +42,7 @@ export async function getPublishedEvents() {
 
 /** Antall plasser som er tatt (påmeldt + møtt). */
 export async function getEventSeatsTaken(eventId: number): Promise<number> {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms", `event-${eventId}`);
   cacheLife("hours");
 

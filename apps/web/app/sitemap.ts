@@ -15,7 +15,7 @@ type Entry = MetadataRoute.Sitemap[number];
  * databasespørringer.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("hours");
 

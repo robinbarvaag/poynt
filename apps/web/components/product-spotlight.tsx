@@ -22,7 +22,7 @@ export interface ProductSpotlightCardProps {
 
 /** Cachet oppslag når relasjonen kom som ren id (f.eks. lav `depth`). */
 async function fetchProduct(id: number): Promise<Product | null> {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 
