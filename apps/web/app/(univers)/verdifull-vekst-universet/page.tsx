@@ -22,7 +22,7 @@ import { Suspense } from "react";
  * `generateStaticParams` der.
  */
 async function getUniversePage() {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 

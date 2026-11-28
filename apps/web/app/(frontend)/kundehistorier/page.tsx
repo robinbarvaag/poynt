@@ -25,7 +25,7 @@ export function generateMetadata(): Metadata {
 }
 
 async function getStories() {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 

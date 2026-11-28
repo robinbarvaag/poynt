@@ -27,7 +27,7 @@ async function fetchArchiveServices(
   serviceIds: (string | number)[],
   limit: number | undefined
 ): Promise<Service[]> {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 

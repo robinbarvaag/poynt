@@ -1,4 +1,4 @@
-import { toRelativeMediaUrl } from "@/lib/media-url";
+import { toBlobMediaUrl, toRelativeMediaUrl } from "@/lib/media-url";
 import NextImage, { type ImageProps } from "next/image";
 
 /**
@@ -32,6 +32,11 @@ export type MediaResource = {
    * `object-contain`, så alle rammer (kort, modal, hero) viser hele bildet.
    */
   showWhole?: boolean | null;
+  /**
+   * «Privat bilde» i Media. Slike hentes fortsatt via Payload (som sjekker
+   * tilgang) i stedet for rett fra Blob — se `pickImageSource`.
+   */
+  isPrivate?: boolean | null;
   /**
    * Genererte bildestørrelser fra Payload (`upload.imageSizes`). `large`
    * (maks 2400 px bred, webp) foretrekkes som `src` av `<PayloadImage>`; `og`
@@ -81,23 +86,29 @@ export function resolveMediaUrl(
  * `large`-størrelsen fantes mangler varianten til de er regenerert
  * (scripts/regenerate-media-sizes.ts), og svg/gif-animasjoner hopper sharp
  * over — begge faller pent tilbake til originalen.
+ *
+ * Kilden pekes rett på Blob (`toBlobMediaUrl`), så bildeoptimalisereren ikke
+ * går veien om Payload og databasen for hver fil. Private bilder beholder
+ * Payload-ruta, som håndhever tilgangen.
  */
 export function pickImageSource(resource: MediaResource): {
   src: string;
   width?: number;
   height?: number;
 } | null {
+  const toSource =
+    resource.isPrivate === true ? toRelativeMediaUrl : toBlobMediaUrl;
   const large = resource.sizes?.large;
   if (large?.url) {
     return {
-      src: toRelativeMediaUrl(large.url),
+      src: toSource(large.url),
       width: large.width ?? undefined,
       height: large.height ?? undefined,
     };
   }
   if (!resource.url) return null;
   return {
-    src: toRelativeMediaUrl(resource.url),
+    src: toSource(resource.url),
     width: resource.width ?? undefined,
     height: resource.height ?? undefined,
   };

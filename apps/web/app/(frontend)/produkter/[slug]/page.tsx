@@ -25,7 +25,7 @@ interface ProductPageProps {
 }
 
 async function getProductPageData(slug: string) {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 

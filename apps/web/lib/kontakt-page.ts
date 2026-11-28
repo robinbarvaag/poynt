@@ -8,7 +8,7 @@ import { getPayload } from "payload";
  * holde publiserings-filteret riktig.
  */
 export async function getKontaktPage() {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 

@@ -110,7 +110,7 @@ async function findEvents(where: Rec = {}, depth = 2) {
 }
 
 async function getPodcastEpisodes() {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("hours");
   const feedUrl = process.env.PODCAST_RSS_URL;
@@ -190,7 +190,7 @@ async function contactDocument(): Promise<MarkdownDocument | null> {
 export async function loadMarkdownDocument(
   pathname: string
 ): Promise<MarkdownDocument | null> {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 
@@ -461,7 +461,7 @@ function isListedPage(page: {
  * lenkeliste til markdown-versjonen av de viktigste sidene.
  */
 export async function loadLlmsTxt(): Promise<string> {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("hours");
 
@@ -576,7 +576,7 @@ export async function loadLlmsTxt(): Promise<string> {
  * som vil ha hele konteksten i ett kall.
  */
 export async function loadLlmsFullTxt(): Promise<string> {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("hours");
 

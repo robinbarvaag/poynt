@@ -10,7 +10,7 @@ import { getPayload } from "payload";
  * ikke kan komme ut av synk — og så begge treffer den samme cachen.
  */
 export async function getSiteGlobals() {
-  "use cache";
+  "use cache: remote";
   cacheTag("globals");
   cacheLife("max");
 
@@ -35,7 +35,7 @@ export async function getSiteGlobals() {
  * spørre etter noe det ikke bruker.
  */
 export async function getUniverseGlobal() {
-  "use cache";
+  "use cache: remote";
   cacheTag("globals");
   cacheLife("max");
 

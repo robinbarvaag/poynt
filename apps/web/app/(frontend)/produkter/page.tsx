@@ -15,7 +15,7 @@ import { getPayload } from "payload";
 import { Suspense } from "react";
 
 async function getProductsPageData() {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 

@@ -19,7 +19,7 @@ interface PageProps {
 }
 
 async function getPage(slug: string) {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   // Innhold invalideres eksplisitt via cacheTag("cms") ved publisering
   // (lib/revalidate-cms.ts) — tidsbasert utløp trengs ikke, og «max» holder
@@ -42,7 +42,7 @@ async function getPage(slug: string) {
 }
 
 async function checkRedirect(pathname: string) {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 

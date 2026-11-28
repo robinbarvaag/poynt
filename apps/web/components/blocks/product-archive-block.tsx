@@ -54,7 +54,7 @@ async function fetchArchiveProducts(
   filterByType: ProductTypeFilter,
   limit: number
 ): Promise<Product[]> {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 

@@ -22,7 +22,7 @@ interface BlogPageData {
 }
 
 async function getBlogPageData() {
-  "use cache";
+  "use cache: remote";
   cacheTag("cms");
   cacheLife("max");
 
