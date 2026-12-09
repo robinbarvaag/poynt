@@ -100,22 +100,23 @@ export function milestones(input: MilestoneInput): Milestone[] {
   }
 
   // Forhåndssalgsprogrammet: hvert kickback-trinn er en liten seier, og
-  // markedspakka (plakat, vindu, annonser) er en stor en.
+  // markedspakka (plakat, vindu, annonser) er en stor en. Forhåndssalget
+  // stenger når boka er ute — da er trinn som ikke ble nådd umulige og
+  // skjules, mens de som ble nådd blir stående som seire.
+  const presaleOpen = !input.released;
   for (const presale of input.presales ?? []) {
     const tiers = [...presale.tiers].sort((a, b) => a.copies - b.copies);
-    for (const tier of tiers) {
-      list.push(
-        countMilestone(
-          `${presale.key}-kickback-${tier.copies}`,
-          `${tier.percent} % kickback fra ${presale.label}`,
-          presale.copies,
-          tier.copies,
-          "forhåndssalg"
-        )
-      );
-    }
+    const presaleMilestones: Milestone[] = tiers.map((tier) =>
+      countMilestone(
+        `${presale.key}-kickback-${tier.copies}`,
+        `${tier.percent} % kickback fra ${presale.label}`,
+        presale.copies,
+        tier.copies,
+        "forhåndssalg"
+      )
+    );
     if (presale.marketingPackageAt !== null && presale.marketingPackageAt > 0) {
-      list.push(
+      presaleMilestones.push(
         countMilestone(
           `${presale.key}-marketing-package`,
           `Markedspakke i ${presale.label}-butikkene`,
@@ -124,6 +125,9 @@ export function milestones(input: MilestoneInput): Milestone[] {
           "forhåndssalg"
         )
       );
+    }
+    for (const milestone of presaleMilestones) {
+      if (presaleOpen || milestone.reached) list.push(milestone);
     }
   }
 
