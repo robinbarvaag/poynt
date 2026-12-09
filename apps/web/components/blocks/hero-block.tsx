@@ -76,9 +76,10 @@ export function HeroBlock({
             className="object-cover"
             loading="eager"
             fetchPriority="high"
-            // Følger bilderammen i <Hero> (max-w-[18rem] sm:max-w-sm lg:max-w-md).
-            // Uten dette antar Next 100vw og henter et skjermbredt bilde.
-            sizes="(min-width: 1024px) 448px, (min-width: 640px) 384px, 288px"
+            // Følger bilderammen i <Hero> (max-w-[18rem] sm:max-w-sm, 15rem-spalte
+            // fra md, lg:max-w-md). Uten dette antar Next 100vw og henter et
+            // skjermbredt bilde.
+            sizes="(min-width: 1024px) 448px, (min-width: 768px) 240px, (min-width: 640px) 384px, 288px"
           />
         ) : undefined
       }

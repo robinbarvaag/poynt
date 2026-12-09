@@ -142,6 +142,35 @@ Norli 373 (ni nye butikker à 1, Pottemakerveien 60), ARK 307 (Tasta 2 → 6),
 Biblioteksentralen 11, Akademika Stavanger 2, Poynt AS 20 + 1. Søk med
 fra-dato 01.01, ikke 01.09 — fire av forhåndssalgene har ordredato i august.
 
+Avstemming nr. 3 (Øyeblikksrapport → **Øyeblikksrapport Ordre** 09.12.2026,
+`scripts/fix-book-sales-2026-12.ts`): Norli 527, ARK 318, Biblioteksentralen
+15, Akademika 3 (Stavanger 2 + netthandel 1), Poynt AS 25 + 3 inngående.
+Samme rapport for bare 06.11–09.12 ga nøyaktig differansen (Norli +154, ARK
++11, bibliotek +4, Akademika +1): Norli sendte boka ut til ~50 nye butikker à 2
+i slutten av november. I prod var Nygata endret 300 → 400 og Akademika innkjøp
+→ «annet» i admin 01.12; skriptet retter dem tilbake før det legger inn noe.
+
+Hvor du finner hva i portalen:
+
+| Spørsmål | Sted |
+| --- | --- |
+| Hvor mange har hver kunde fått? | Øyeblikksrapport → Øyeblikksrapport Ordre (ISBN + ordredato; tar ~1 min for et helt år; 20 rader per side) |
+| Hva ligger på lager nå? | Øyeblikksrapport → Øyeblikksrapport (Tilgj. / Fys. beh.) |
+| Lager på en bestemt dag | Varebevegelser (én dato, ikke intervall) — tomt til 12.10, 1 545 den 14.10 |
+| Susannes egne uttak | Ordre → Ordresøk (viser bare ordrer Poynt selv har lagt inn) |
+
+**Opplagskontrollen 09.12.2026:** lager 947 + kontert 888 + pliktavlevering
+3 = 1 838 mottatt hos Forlagssentralen. Av opplaget på 2 000 gikk altså ~162
+rett til Susanne fra trykkeriet. Hennes egne eksemplarer er de 162 + uttakene
+som Poynt AS (25), og fra dem kommer nettbutikken, Vipps/direkte, foredrag og
+bibliotek-avregningen.
+
+**Hyllekontrollen** (kontert per butikk mot lagertall + ut av hyllene) stemmer
+butikk for butikk for ARK og for Norli-butikkene — med ett unntak: Norli
+Nygata fikk 300, men lagertallet har aldri vist mer enn 219. De 81 er ikke
+forklart (bakrom, intern flytting eller salg før første måling?) — spør Norli.
+Navnene er ulike i de to kildene («Thon Senter Ski» = «Norli Ski»).
+
 Et forhåndssalg er et salg med `saleSource = forhandssalg` — men still
 kontrollspørsmålet først: har bokhandelen kjøpt bøkene av deg, eller har kunder
 bare reservert dem hos bokhandelen? Bare det første er omsetning. Det andre blir

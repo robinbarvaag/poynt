@@ -10,6 +10,9 @@ import {
   ChartTooltipContent,
   Label,
   Switch,
+  Tabs,
+  TabsList,
+  TabsTrigger,
 } from "@poynt/ui";
 import { type ComponentProps, useId, useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -126,6 +129,45 @@ export function withoutBulk(points: DailyPoint[]): {
   };
 }
 
+/** Så mange dager «Dager»-visningen viser — nok til at søylene har bredde. */
+export const RECENT_DAYS = 35;
+
+type View = "days" | "weeks";
+
+/** ISO-ukenummer for en dag på formen `YYYY-MM-DD`. */
+function isoWeek(day: string): { key: string; week: number } {
+  const date = new Date(`${day}T00:00:00Z`);
+  const weekday = (date.getUTCDay() + 6) % 7; // mandag = 0
+  const thursday = new Date(date);
+  thursday.setUTCDate(date.getUTCDate() - weekday + 3);
+  const yearStart = Date.UTC(thursday.getUTCFullYear(), 0, 1);
+  const week =
+    Math.floor((thursday.getTime() - yearStart) / 86_400_000 / 7) + 1;
+  return { key: `${thursday.getUTCFullYear()}-${week}`, week };
+}
+
+/**
+ * Slår dagene sammen til uker. 90 dager med to søyler hver blir streker på
+ * noen få piksler — uke for uke får søylene bredde, og rykkene synes fortsatt.
+ * `date` er første dag i uka som finnes i dataene.
+ */
+export function toWeeks(
+  points: DailyPoint[]
+): (DailyPoint & { week: number })[] {
+  const weeks = new Map<string, DailyPoint & { week: number }>();
+  for (const point of points) {
+    const { key, week } = isoWeek(point.date);
+    const current = weeks.get(key);
+    if (current) {
+      current.soldIn += point.soldIn;
+      current.sellThrough += point.sellThrough;
+    } else {
+      weeks.set(key, { ...point, week });
+    }
+  }
+  return [...weeks.values()];
+}
+
 interface ChartRow extends DailyPoint {
   label: string;
   /** Det ekte innkjøpstallet når søyla er kappet. */
@@ -193,6 +235,7 @@ export function SalesChart({
   emptyText?: string;
 }) {
   const [showBulk, setShowBulk] = useState(false);
+  const [view, setView] = useState<View>("days");
   const switchId = useId();
 
   if (points.length === 0) {
@@ -204,23 +247,40 @@ export function SalesChart({
     );
   }
 
-  const bulk = withoutBulk(points);
-  const shown = showBulk ? points : bulk.points;
+  // De store innkjøpene vurderes alltid dag for dag, så «stor» betyr det
+  // samme i begge visningene — ukesummen av hyllesalg ville flyttet taket.
+  const range = view === "days" ? points.slice(-RECENT_DAYS) : points;
+  const bulk = withoutBulk(range);
+  const base = showBulk ? range : bulk.points;
+  const shown =
+    view === "weeks"
+      ? toWeeks(base).map((p) => ({ ...p, label: `uke ${p.week}` }))
+      : base.map((p) => ({ ...p, label: kortDag(p.date) }));
   const axis = axisCap(shown);
   const data: ChartRow[] = shown.map((point) => ({
     ...point,
     soldIn: axis ? Math.min(point.soldIn, axis.cap) : point.soldIn,
     soldInActual: point.soldIn,
-    label: kortDag(point.date),
   }));
+  const barSize = view === "weeks" ? 28 : 20;
 
   return (
     <div className="flex flex-col gap-2">
+      <Tabs
+        value={view}
+        onValueChange={(value) => setView(value as View)}
+        className="self-end"
+      >
+        <TabsList>
+          <TabsTrigger value="days">Siste {RECENT_DAYS} dager</TabsTrigger>
+          <TabsTrigger value="weeks">Uke for uke</TabsTrigger>
+        </TabsList>
+      </Tabs>
       <ChartContainer config={config} className="h-60 w-full">
         <BarChart
           data={data}
           accessibilityLayer
-          barCategoryGap={4}
+          barCategoryGap={view === "weeks" ? "20%" : 4}
           barGap={1}
           margin={{ top: 20 }}
         >
@@ -248,14 +308,14 @@ export function SalesChart({
           <Bar
             dataKey="soldIn"
             fill="var(--color-soldIn)"
-            maxBarSize={20}
+            maxBarSize={barSize}
             shape={(props: BarShapeProps) => <SoldInBar {...props} />}
           />
           <Bar
             dataKey="sellThrough"
             fill={`url(#${HATCH_ID})`}
             radius={4}
-            maxBarSize={20}
+            maxBarSize={barSize}
           />
         </BarChart>
       </ChartContainer>

@@ -96,7 +96,13 @@ export function Hero({
       <div
         className={cn(
           "relative z-10 mx-auto grid items-center gap-12 px-6 pt-32 pb-16 sm:pb-24 lg:pt-40",
-          split ? "max-w-6xl lg:grid-cols-2" : "max-w-3xl text-center"
+          // Split fra md: mellom md og lg (nettbrett, iPhone Duo liggende)
+          // havnet bildet ellers sentrert under en halvbred tekstspalte, ofte
+          // helt under bretten. Der får bildet en smal fast spalte (15rem) så
+          // h1-en i desktop-størrelse fortsatt får plass ved 768px.
+          split
+            ? "max-w-6xl md:grid-cols-[minmax(0,1fr)_15rem] md:gap-8 lg:grid-cols-2 lg:gap-12"
+            : "max-w-3xl text-center"
         )}
       >
         {/* Budskap */}
@@ -122,7 +128,14 @@ export function Hero({
             <Heading
               variant="h1"
               color="foreground"
-              customStyles={split ? "max-w-xl" : "max-w-3xl"}
+              // Mellomsteg 32rem→md: h1 hopper ellers rett fra 28px til 55px,
+              // og på ~510–760px (iPhone Duo utbrettet stående, små nettbrett)
+              // ble overskriften påfallende liten i all luften. 32rem ligger
+              // over de største vanlige mobilene (~440px).
+              customStyles={cn(
+                "min-[32rem]:text-heading-two-desktop md:text-heading-one-desktop",
+                split ? "max-w-xl" : "max-w-3xl"
+              )}
             >
               {title}
             </Heading>
@@ -213,7 +226,7 @@ export function Hero({
         {split && (
           <Reveal
             delay={0.2}
-            className="relative mx-auto w-full max-w-[18rem] sm:max-w-sm lg:max-w-md"
+            className="relative mx-auto w-full max-w-[18rem] sm:max-w-sm md:max-w-none lg:max-w-md"
           >
             <HeroPortrait duotone={duotone} pills={pills}>
               {media}
