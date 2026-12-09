@@ -90,4 +90,26 @@ describe("milestones", () => {
     const keys = milestones({ ...now, presales: [] }).map((item) => item.key);
     expect(keys).not.toContain("norli-kickback-50");
   });
+
+  test("etter utgivelse skjules kickback-trinn og markedspakke som ikke ble nådd", () => {
+    const keys = milestones({
+      ...now,
+      released: true,
+      presales: [
+        {
+          key: "norli",
+          label: "Norli",
+          copies: 60,
+          tiers: [
+            { copies: 50, percent: 5 },
+            { copies: 200, percent: 7 },
+          ],
+          marketingPackageAt: 500,
+        },
+      ],
+    }).map((m) => m.key);
+    expect(keys).toContain("norli-kickback-50");
+    expect(keys).not.toContain("norli-kickback-200");
+    expect(keys).not.toContain("norli-marketing-package");
+  });
 });
