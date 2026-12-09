@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { axisCap, withoutBulk } from "./sales-chart";
+import { axisCap, toWeeks, withoutBulk } from "./sales-chart";
 
 const day = (soldIn: number, sellThrough: number) => ({
   date: "2026-10-20",
@@ -49,5 +49,29 @@ describe("withoutBulk", () => {
 
   test("ingenting skjules når ingenting stikker over", () => {
     expect(withoutBulk([day(4, 6), day(2, 3)]).hidden).toEqual([]);
+  });
+});
+
+describe("toWeeks", () => {
+  test("summerer dagene per ISO-uke og bruker første dag i uka som dato", () => {
+    const weeks = toWeeks([
+      { date: "2026-11-29", soldIn: 1, sellThrough: 0 }, // søndag, uke 48
+      { date: "2026-11-30", soldIn: 2, sellThrough: 1 }, // mandag, uke 49
+      { date: "2026-12-06", soldIn: 3, sellThrough: 4 }, // søndag, uke 49
+      { date: "2026-12-07", soldIn: 0, sellThrough: 5 }, // mandag, uke 50
+    ]);
+    expect(weeks).toEqual([
+      { date: "2026-11-29", soldIn: 1, sellThrough: 0, week: 48 },
+      { date: "2026-11-30", soldIn: 5, sellThrough: 5, week: 49 },
+      { date: "2026-12-07", soldIn: 0, sellThrough: 5, week: 50 },
+    ]);
+  });
+
+  test("holder uke 53 og uke 1 fra hverandre over årsskiftet", () => {
+    const weeks = toWeeks([
+      { date: "2026-12-31", soldIn: 1, sellThrough: 0 }, // torsdag, uke 53
+      { date: "2027-01-04", soldIn: 1, sellThrough: 0 }, // mandag, uke 1
+    ]);
+    expect(weeks.map((w) => w.week)).toEqual([53, 1]);
   });
 });
