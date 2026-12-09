@@ -1,6 +1,10 @@
 import { requireFeature } from "@/lib/features/server";
 import { createServerCaller } from "@/lib/on-poynt/trpc-server";
-import type { BrandBrief, BrandIdentity } from "@poynt/on-poynt-validators";
+import {
+  type BrandBrief,
+  type BrandIdentity,
+  brandColorRoleLabels,
+} from "@poynt/on-poynt-validators";
 import {
   type MarketingPlan,
   mainGoalLabels,
@@ -15,7 +19,7 @@ import {
   Card,
   CardContent,
   FontSpecimen,
-  Heading,
+  PageHeader,
   PageShell,
   SwatchGrid,
   Text,
@@ -148,7 +152,13 @@ export default async function StrategiPage() {
     });
   }
 
-  const colors = (identity?.colors ?? []).filter((c) => c?.hex);
+  // Rollen vises som etikett på fargeflaten — på norsk, som i merkevare-boka.
+  const colors = (identity?.colors ?? [])
+    .filter((c) => c?.hex)
+    .map((c) => ({
+      ...c,
+      role: c.role ? brandColorRoleLabels[c.role] : c.role,
+    }));
   const hasBrand =
     Boolean(identity?.logoUrl) ||
     Boolean(identity?.tagline) ||
@@ -164,17 +174,10 @@ export default async function StrategiPage() {
 
   return (
     <PageShell>
-      <div>
-        <p className="font-medium text-muted-foreground text-sm uppercase tracking-[0.14em]">
-          Min strategi
-        </p>
-        <Heading size="h1">Slik henger markedsføringen din sammen</Heading>
-        <Text customStyles="mt-2 max-w-2xl text-muted-foreground">
-          Situasjonen, merkevaren og planen samlet på ett sted — alt verktøyene
-          allerede vet om bedriften din. Oppdaterer du profilen, boka eller
-          planen, oppdateres dette bildet.
-        </Text>
-      </div>
+      <PageHeader
+        title="Slik henger markedsføringen din sammen"
+        description="Situasjonen, merkevaren og planen samlet på ett sted — alt verktøyene allerede vet om bedriften din. Oppdaterer du profilen, boka eller planen, oppdateres dette bildet."
+      />
 
       {/* Merkevaren — forsiden */}
       <BrandHeader
@@ -331,3 +334,6 @@ export default async function StrategiPage() {
     </PageShell>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

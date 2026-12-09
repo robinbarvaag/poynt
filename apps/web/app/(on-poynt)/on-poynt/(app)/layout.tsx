@@ -8,7 +8,7 @@ import { hasActiveAccess } from "@/lib/membership/has-active-access";
 import { db, eq } from "@poynt/on-poynt-db";
 import { onPoyntUser } from "@poynt/on-poynt-db/schema";
 import { SidebarInset, SidebarProvider, Toaster } from "@poynt/ui";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 export default async function OnPoyntAppLayout({
@@ -43,13 +43,16 @@ export default async function OnPoyntAppLayout({
   }
 
   const features = await getFeatureFlags();
+  // SidebarProvider lagrer åpen/lukket i en cookie, men ingen leste den —
+  // menyen spratt opp igjen ved hver omlasting.
+  const sidebarOpen = (await cookies()).get("sidebar_state")?.value !== "false";
 
   return (
     <OnPoyntProviders>
-      <SidebarProvider>
+      <SidebarProvider defaultOpen={sidebarOpen}>
         <AppSidebar features={features} />
         <SidebarInset>
-          <AppHeader />
+          <AppHeader features={features} />
           <main className="flex-1 p-4 md:p-6">{children}</main>
         </SidebarInset>
         <ShellTour />

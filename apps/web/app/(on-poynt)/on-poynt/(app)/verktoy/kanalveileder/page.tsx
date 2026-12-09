@@ -31,6 +31,7 @@ export default async function ChannelGuidePage() {
         channels: result.channels,
         reasoning: result.reasoning,
         nextSteps: result.nextSteps,
+        inputs: firstResult.inputs ?? null,
         createdAt: new Date(firstResult.createdAt),
       };
     }
@@ -65,3 +66,6 @@ export default async function ChannelGuidePage() {
     </TierGate>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

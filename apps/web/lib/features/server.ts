@@ -29,9 +29,26 @@ export async function getFeatureFlags(): Promise<FeatureFlags> {
   const flags = { ...DEFAULT_FEATURE_FLAGS };
   for (const key of FEATURE_KEYS) {
     const value = (global as Partial<Record<FeatureKey, boolean | null>>)[key];
-    flags[key] = value ?? true;
+    flags[key] = value ?? DEFAULT_FEATURE_FLAGS[key];
   }
   return flags;
+}
+
+/**
+ * Samme svar som `getFeatureFlags()[key]`, men lest rett fra globalen — for
+ * route handlers, der "use cache" ikke gjelder.
+ */
+export async function isFeatureEnabledUncached(
+  key: FeatureKey
+): Promise<boolean> {
+  const payload = await getPayload({ config });
+  const global = await payload
+    .findGlobal({ slug: "on-poynt-features" })
+    .catch(() => null);
+  const value = (
+    global as Partial<Record<FeatureKey, boolean | null>> | null
+  )?.[key];
+  return value ?? DEFAULT_FEATURE_FLAGS[key];
 }
 
 /**

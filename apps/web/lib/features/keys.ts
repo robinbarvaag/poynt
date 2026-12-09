@@ -19,6 +19,7 @@ export const FEATURE_KEYS = [
   "kurs",
   "minBedrift",
   "minStrategi",
+  "sosialeMedier",
   "tilbakemelding",
 ] as const;
 
@@ -26,7 +27,14 @@ export type FeatureKey = (typeof FEATURE_KEYS)[number];
 
 export type FeatureFlags = Record<FeatureKey, boolean>;
 
-/** Alt på — brukes til globalen aldri er lagret, og som defaultValue i admin. */
+/**
+ * Funksjoner som starter AVSKRUDD: de krever oppsett utenfor admin før de
+ * virker (sosiale medier trenger en godkjent Meta-app), så de skal ikke dukke
+ * opp hos medlemmene før noen bevisst skrur dem på.
+ */
+const OFF_BY_DEFAULT: ReadonlySet<FeatureKey> = new Set(["sosialeMedier"]);
+
+/** Standardverdiene — brukes til globalen er lagret, og som defaultValue i admin. */
 export const DEFAULT_FEATURE_FLAGS: FeatureFlags = Object.fromEntries(
-  FEATURE_KEYS.map((key) => [key, true])
+  FEATURE_KEYS.map((key) => [key, !OFF_BY_DEFAULT.has(key)])
 ) as FeatureFlags;

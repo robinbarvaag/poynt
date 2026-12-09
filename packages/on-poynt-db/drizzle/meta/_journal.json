@@ -155,6 +155,13 @@
       "when": 1791323143797,
       "tag": "0021_rename_planner_to_on_poynt",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795904692947,
+      "tag": "0022_social_accounts_posts",
+      "breakpoints": true
     }
   ]
 }

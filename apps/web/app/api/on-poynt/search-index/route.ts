@@ -35,6 +35,9 @@ export async function GET(req: NextRequest) {
     const features = await payload
       .findGlobal({ slug: "on-poynt-features" })
       .catch(() => null);
+    const laeringEnabled = features?.laering !== false;
+    // Uten Læring er verken guider eller kurs tilgjengelige.
+    if (!laeringEnabled) return NextResponse.json({ items: [] });
     const kursEnabled = features?.kurs !== false;
     const [guides, courses] = await Promise.all([
       payload.find({

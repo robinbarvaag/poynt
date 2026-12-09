@@ -20,6 +20,21 @@ html body[data-scroll-locked] {
   margin-right: 0 !important;
 }
 
+/* Medlemsområdet (On Poynt): en bar `border`/`border-b`/`divide-y` uten
+   fargeklasse skal bruke border-tokenet, ikke Tailwinds standard (tekstfargen,
+   som gir harde mørke streker ved siden av de myke kortene). Komponentene der
+   inne er skrevet med den forventningen. Ligger i base-laget, så enhver
+   `border-*`-fargeklasse vinner fortsatt. Avgrenset til On Poynt for ikke å
+   endre uttrykket på de offentlige sidene. */
+@layer base {
+  .on-poynt-scope,
+  .on-poynt-scope *,
+  .on-poynt-scope ::before,
+  .on-poynt-scope ::after {
+    border-color: var(--border);
+  }
+}
+
 /* Rich text styling for Lexical content */
 .rich-text {
   p {

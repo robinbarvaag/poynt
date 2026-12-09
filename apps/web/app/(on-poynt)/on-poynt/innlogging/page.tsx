@@ -33,6 +33,24 @@ function messageForAuthError(code: string | null): string {
   return "Google-innlogging feilet. Prøv igjen.";
 }
 
+/**
+ * Rammen rundt innloggingskortet: sentrert, med luft mot skjermkanten på mobil
+ * og et lite «On Poynt» over — siden har ingen meny, så noe må si hvor du er.
+ */
+function LoginFrame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-4">
+      <div className="text-center">
+        <p className="font-bold font-heading text-2xl text-primary">On Poynt</p>
+        <p className="text-muted-foreground text-sm">
+          Medlemsområdet til Poynt
+        </p>
+      </div>
+      <div className="w-full max-w-md">{children}</div>
+    </div>
+  );
+}
+
 export default function OnPoyntLoginPage() {
   // useSearchParams krever en Suspense-grense med cacheComponents.
   return (
@@ -101,8 +119,8 @@ function LoginCard() {
 
   if (magicLinkSent) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Card className="w-full max-w-md">
+      <LoginFrame>
+        <Card className="w-full">
           <CardHeader>
             <CardTitle>Sjekk e-posten din</CardTitle>
             <CardDescription>
@@ -116,13 +134,13 @@ function LoginCard() {
             </p>
           </CardContent>
         </Card>
-      </div>
+      </LoginFrame>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <Card className="w-full max-w-md">
+    <LoginFrame>
+      <Card className="w-full">
         <CardHeader>
           <CardTitle>Logg inn</CardTitle>
           <CardDescription>
@@ -132,9 +150,12 @@ function LoginCard() {
         </CardHeader>
         <CardContent className="space-y-4">
           {error && (
-            <div className="rounded-md bg-destructive text-destructive-foreground p-4">
+            <p
+              role="alert"
+              className="rounded-lg bg-destructive/10 p-3 text-destructive text-sm"
+            >
               {error}
-            </div>
+            </p>
           )}
 
           <Button
@@ -183,7 +204,7 @@ function LoginCard() {
           </form>
 
           <p className="border-t pt-4 text-center text-sm text-muted-foreground">
-            Ikke medlem enda?{" "}
+            Ikke medlem ennå?{" "}
             <Link
               href="/bli-medlem"
               className="font-medium text-primary hover:underline"
@@ -193,6 +214,6 @@ function LoginCard() {
           </p>
         </CardContent>
       </Card>
-    </div>
+    </LoginFrame>
   );
 }

@@ -194,10 +194,17 @@ export function ListDetailRow({
 export type ListDetailDetailProps = React.ComponentProps<"div"> & {
   /** Vises på desktop når ingenting er valgt. */
   empty?: React.ReactNode;
+  /**
+   * Skjul Sheetets «Lukk»-kryss på mobil. Bruk når hver detaljvisning har en
+   * `ListDetailDetailHeader` — da er tilbake-pila den ene veien ut, og krysset
+   * blir bare en dobbeltgjenger (og kolliderer med handlinger til høyre).
+   */
+  hideClose?: boolean;
 };
 
 export function ListDetailDetail({
   empty,
+  hideClose = false,
   className,
   children,
   ...props
@@ -216,6 +223,7 @@ export function ListDetailDetail({
       >
         <SheetContent
           side="right"
+          hideClose={hideClose}
           className={cn(
             "flex w-full max-w-full flex-col gap-0 p-0 sm:max-w-full",
             className
@@ -253,6 +261,8 @@ export function ListDetailDetailHeader({
       data-slot="list-detail-detail-header"
       className={cn(
         "flex shrink-0 items-center gap-2 border-b px-4 py-3",
+        // Sheetet fyller hele skjermen på mobil: hold pila unna notch/statuslinje.
+        isMobile && "pt-[max(0.75rem,env(safe-area-inset-top))]",
         className
       )}
       {...props}
@@ -262,7 +272,8 @@ export function ListDetailDetailHeader({
           type="button"
           onClick={() => setValue(null)}
           aria-label="Tilbake"
-          className="-ml-1 inline-flex size-8 items-center justify-center rounded-full hover:bg-accent"
+          title="Tilbake"
+          className="-ml-2 inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-accent"
         >
           <ChevronLeft className="size-5" />
         </button>

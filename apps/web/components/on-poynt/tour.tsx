@@ -4,6 +4,8 @@ import { Button } from "@poynt/ui";
 import { Icon } from "@poynt/ui/icons";
 import { type DriveStep, driver } from "driver.js";
 import "driver.js/dist/driver.css";
+// Etter driver.css: Poynt-stilene for popoveren (scopet til `.poynt-tour`).
+import "./tour.css";
 import { useEffect } from "react";
 
 /**
@@ -45,9 +47,13 @@ export function runTour(steps: DriveStep[], onDone?: () => void): void {
   driver({
     showProgress: true,
     steps: present,
+    // Stilene ligger i ./tour.css. Runde hjørner på utsnittet, som kortene.
+    popoverClass: "poynt-tour",
+    stageRadius: 12,
     nextBtnText: "Neste",
     prevBtnText: "Tilbake",
     doneBtnText: "Ferdig",
+    closeBtnLabel: "Lukk omvisning",
     progressText: "{{current}} av {{total}}",
     onDestroyed: () => onDone?.(),
   }).drive();

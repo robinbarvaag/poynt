@@ -9,3 +9,6 @@ export default async function FeedbackPage() {
 
   return <FeedbackClient initial={mine} />;
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

@@ -1,10 +1,13 @@
 "use client";
 
+import { SimpleMarkdown } from "@/components/on-poynt/simple-markdown";
 import {
   ToolIntro,
   type ToolIntroStep,
 } from "@/components/on-poynt/tool-intro";
 import { trpc } from "@/lib/on-poynt/trpc";
+import { positionOf, reinsert } from "@/lib/on-poynt/undoable-delete";
+import { useUndoableDelete } from "@/lib/on-poynt/use-undoable-delete";
 import type { PodcastToContentResponse } from "@poynt/on-poynt-validators";
 import {
   Button,
@@ -70,8 +73,25 @@ interface PodcastClientProps {
   initialFeedUrl?: string;
 }
 
+const savedKey = (s: SavedPodcastResult) => s.id;
+
 type Step = "upload" | "transcribing" | "review" | "generating" | "result";
 type InputMode = "upload" | "url";
+
+/**
+ * RSS-feeder oppgir dato som «Sat, 28 Nov 2026 11:00:00 +0000». Vis den som
+ * «28. nov. 2026». Ukjent format vises som det er.
+ */
+function formatFeedDate(date?: string): string | undefined {
+  if (!date) return undefined;
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return date;
+  return parsed.toLocaleDateString("nb-NO", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
 
 function resultFromSaved(saved: SavedPodcastResult): PodcastToContentResponse {
   return {
@@ -111,7 +131,6 @@ export function PodcastClient({
   const [savedResultId, setSavedResultId] = useState<string | null>(null);
   const [episodeTitle, setEpisodeTitle] = useState<string | null>(null);
   const [savedList, setSavedList] = useState(savedResults);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   function openSaved(saved: SavedPodcastResult) {
@@ -121,17 +140,20 @@ export function PodcastClient({
     setStep("result");
   }
 
-  async function handleDelete(id: string) {
-    setDeletingId(id);
-    try {
-      await trpc.toolResult.delete.mutate({ id });
-      setSavedList((list) => list.filter((s) => s.id !== id));
-      toast.success("Episode slettet");
-    } catch {
-      toast.error("Kunne ikke slette. Prøv igjen.");
-    } finally {
-      setDeletingId(null);
-    }
+  // Sletting med «Angre» — episoden forsvinner fra lista med en gang og
+  // slettes først når toasten går ut (eller siden forlates).
+  const scheduleDelete = useUndoableDelete();
+  function handleDelete(saved: SavedPodcastResult) {
+    const position = positionOf(savedList, saved.id, savedKey);
+    scheduleDelete({
+      key: saved.id,
+      message: "Episoden er slettet",
+      errorMessage: "Kunne ikke slette episoden. Prøv igjen.",
+      hide: () => setSavedList((list) => list.filter((s) => s.id !== saved.id)),
+      restore: () =>
+        setSavedList((list) => reinsert(list, saved, position, savedKey)),
+      commit: (api) => api.toolResult.delete.mutate({ id: saved.id }),
+    });
   }
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -276,7 +298,7 @@ export function PodcastClient({
       });
 
       if (!response.success || response.error) {
-        toast.error(response.error ?? "Generering feila");
+        toast.error(response.error ?? "Genereringen feilet. Prøv igjen.");
         setStep("review");
         return;
       }
@@ -434,7 +456,7 @@ export function PodcastClient({
                               </p>
                               {(ep.date || ep.duration) && (
                                 <p className="text-xs text-muted-foreground">
-                                  {[ep.date, ep.duration]
+                                  {[formatFeedDate(ep.date), ep.duration]
                                     .filter(Boolean)
                                     .join(" · ")}
                                 </p>
@@ -524,15 +546,11 @@ export function PodcastClient({
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(saved.id)}
-                        disabled={deletingId === saved.id}
+                        onClick={() => handleDelete(saved)}
                         aria-label="Slett episode"
-                        className="mr-2 rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive disabled:opacity-50"
+                        className="mr-2 rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
                       >
-                        <Icon
-                          name={deletingId === saved.id ? "loader" : "trash"}
-                          className={`h-4 w-4 ${deletingId === saved.id ? "animate-spin" : ""}`}
-                        />
+                        <Icon name="trash" className="h-4 w-4" />
                       </button>
                     </li>
                   ))}
@@ -634,7 +652,7 @@ export function PodcastClient({
                 },
                 {
                   id: "chapters",
-                  label: "Kapittelmerke",
+                  label: "Kapittelmerker",
                   desc: "Tidsstempel for YouTube/Spotify",
                   checked: generateChapters,
                   onChange: setGenerateChapters,
@@ -751,8 +769,8 @@ export function PodcastClient({
             >
               <div className="space-y-2">
                 <h3 className="font-semibold">{result.blogPost.title}</h3>
-                <div className="whitespace-pre-wrap text-sm text-muted-foreground">
-                  {result.blogPost.content}
+                <div className="text-muted-foreground text-sm">
+                  <SimpleMarkdown text={result.blogPost.content} />
                 </div>
               </div>
             </ResultSection>
@@ -773,8 +791,8 @@ export function PodcastClient({
                   Emnelinje
                 </p>
                 <h3 className="font-semibold">{result.newsletter.subject}</h3>
-                <div className="whitespace-pre-wrap text-sm text-muted-foreground">
-                  {result.newsletter.body}
+                <div className="text-muted-foreground text-sm">
+                  <SimpleMarkdown text={result.newsletter.body} />
                 </div>
               </div>
             </ResultSection>
@@ -933,7 +951,7 @@ export function PodcastClient({
 
           {result.chapters && result.chapters.length > 0 && (
             <ResultSection
-              title="Kapittelmerke"
+              title="Kapittelmerker"
               icon="clock"
               onCopy={() => {
                 const chapters = result.chapters ?? [];

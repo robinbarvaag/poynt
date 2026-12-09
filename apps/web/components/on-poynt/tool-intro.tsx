@@ -45,7 +45,11 @@ export function ToolIntro({
         <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <Icon name={icon} className="size-6" />
         </span>
-        <Heading size="h1">{title}</Heading>
+        {/* Samme tittelskala som PageHeader — h1-størrelsen (55 px) er for
+            markedssidene og blir for ropete inne i appen. */}
+        <Heading size="h2" asChild>
+          <h1>{title}</h1>
+        </Heading>
         <Text variant="muted" customStyles="max-w-2xl text-base">
           {description}
         </Text>

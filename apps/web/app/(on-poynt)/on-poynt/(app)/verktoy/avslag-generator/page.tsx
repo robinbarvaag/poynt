@@ -45,3 +45,6 @@ export default async function DeclineGeneratorPage() {
     </TierGate>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

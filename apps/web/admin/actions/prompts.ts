@@ -114,6 +114,14 @@ export async function resyncPromptTemplate(id: string) {
     variables: def.variables,
   });
 
+  // Tilbake på standard = følg koden igjen: `updatedAt = createdAt` merker raden
+  // som uredigert, så senere rettelser i standard-teksten tas i bruk av seg selv
+  // (se `isUneditedSeed` i prompt-template.ts).
+  await db
+    .update(onPoyntPromptTemplate)
+    .set({ updatedAt: sql`${onPoyntPromptTemplate.createdAt}` })
+    .where(eq(onPoyntPromptTemplate.id, def.id));
+
   return { success: true };
 }
 

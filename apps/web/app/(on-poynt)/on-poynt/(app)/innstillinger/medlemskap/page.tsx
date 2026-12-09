@@ -54,7 +54,7 @@ export default async function MembershipSettingsPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Medlemskap"
+        title="Abonnement"
         description="Administrer ditt On Poynt-medlemskap og abonnement."
       />
 
@@ -204,3 +204,6 @@ export default async function MembershipSettingsPage() {
     </PageShell>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

@@ -5,3 +5,6 @@ import { redirect } from "next/navigation";
 export default function ResourcesPage() {
   redirect("/on-poynt/laering?type=guide");
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

@@ -19,8 +19,10 @@ import {
   CardTitle,
   Input,
   Label,
+  PageHeader,
   PageShell,
   Textarea,
+  toast,
 } from "@poynt/ui";
 import { useState } from "react";
 
@@ -81,6 +83,7 @@ export function FeedbackClient({ initial }: { initial: FeedbackItem[] }) {
       setDescription("");
       setCategory("challenge");
       setSuccess(true);
+      toast.success("Takk! Innspillet er sendt inn.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Kunne ikke sende inn.");
     } finally {
@@ -90,16 +93,10 @@ export function FeedbackClient({ initial }: { initial: FeedbackItem[] }) {
 
   return (
     <PageShell>
-      <header className="space-y-1">
-        <h1 className="font-heading font-semibold text-2xl">
-          Tilbakemelding & ønsker
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          Hva sliter du med i hverdagen som vi kunne hjulpet deg å løse? Hvilke
-          verktøy eller funksjoner ønsker du deg? Send det inn — vi leser alt og
-          gir deg status tilbake.
-        </p>
-      </header>
+      <PageHeader
+        title="Tilbakemelding og ønsker"
+        description="Hva sliter du med i hverdagen som vi kunne hjulpet deg å løse? Hvilke verktøy eller funksjoner ønsker du deg? Send det inn — vi leser alt og gir deg status tilbake."
+      />
 
       <Card>
         <CardHeader>

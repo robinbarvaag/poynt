@@ -6357,6 +6357,10 @@ export interface OnPoyntFeature {
    */
   minStrategi?: boolean | null;
   /**
+   * Medlemmene kobler til Instagram og ser innleggene sine med tall. Krever at Instagram-appen er satt opp først (se docs/SOSIALE-MEDIER.md) — la den stå av til det er gjort.
+   */
+  sosialeMedier?: boolean | null;
+  /**
    * Skjemaet for tilbakemeldinger og ønsker.
    */
   tilbakemelding?: boolean | null;
@@ -6878,6 +6882,7 @@ export interface OnPoyntFeaturesSelect<T extends boolean = true> {
   kurs?: T;
   minBedrift?: T;
   minStrategi?: T;
+  sosialeMedier?: T;
   tilbakemelding?: T;
   updatedAt?: T;
   createdAt?: T;

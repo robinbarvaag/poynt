@@ -438,7 +438,9 @@ export function BrandBookSection({
             {colors.map((c) => (
               <div
                 key={c._id}
-                className="flex items-center gap-2.5 rounded-2xl bg-card p-2.5 ring-1 ring-foreground/10"
+                // Brytes over to linjer på mobil — ellers havnet rolle-velgeren
+                // og «Fjern farge» utenfor skjermen.
+                className="flex flex-wrap items-center gap-2.5 rounded-2xl bg-card p-2.5 ring-1 ring-foreground/10"
               >
                 <input
                   type="color"
@@ -459,7 +461,7 @@ export function BrandBookSection({
                   value={c.name ?? ""}
                   onChange={(e) => updateColor(c._id, { name: e.target.value })}
                   disabled={disabled}
-                  className="min-w-0 flex-1"
+                  className="min-w-24 flex-1"
                   aria-label="Fargenavn"
                 />
                 <Select

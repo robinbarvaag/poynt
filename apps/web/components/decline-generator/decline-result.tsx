@@ -1,5 +1,6 @@
 "use client";
 
+import { parseDeclineVariants } from "@/lib/on-poynt/decline-variants";
 import { trpc } from "@/lib/on-poynt/trpc";
 import { Button } from "@poynt/ui";
 import { toast } from "@poynt/ui";
@@ -13,61 +14,12 @@ interface DeclineResultProps {
   toolResultId?: string;
 }
 
-interface Variant {
-  id: string;
-  label: string;
-  content: string;
-}
-
 export function DeclineResult({ result, toolResultId }: DeclineResultProps) {
-  if (!result) {
-    return null;
-  }
-
-  const variants = useMemo(() => {
-    const parsed = result
-      .split("## ")
-      .filter(Boolean)
-      .map((v, index) => {
-        const lines = v.trim().split("\n");
-        const title = lines[0] || "";
-        const content = lines.slice(1).join("\n").trim();
-
-        // Map variant titles to tab labels
-        let label = "Variant";
-        let id = `variant-${index}`;
-
-        if (title.toLowerCase().includes("kort")) {
-          label = "Kort";
-          id = "kort";
-        } else if (
-          title.toLowerCase().includes("varm") ||
-          title.toLowerCase().includes("personlig")
-        ) {
-          label = "Varm";
-          id = "varm";
-        } else if (
-          title.toLowerCase().includes("alternativ") ||
-          title.toLowerCase().includes("åpen")
-        ) {
-          label = "Med alternativ";
-          id = "alternativ";
-        } else if (index === 0) {
-          label = "Kort";
-          id = "kort";
-        } else if (index === 1) {
-          label = "Varm";
-          id = "varm";
-        } else if (index === 2) {
-          label = "Med alternativ";
-          id = "alternativ";
-        }
-
-        return { id, label, content };
-      });
-
-    return parsed as Variant[];
-  }, [result]);
+  // Hooks først — den tidlige returen ligger under (variants.length === 0).
+  const variants = useMemo(
+    () => (result ? parseDeclineVariants(result) : []),
+    [result]
+  );
 
   const [activeTab, setActiveTab] = useState(variants[0]?.id || "kort");
 
@@ -77,10 +29,15 @@ export function DeclineResult({ result, toolResultId }: DeclineResultProps) {
       toast("Kopiert til utklippstavlen");
 
       // Save which variant was copied (low-friction tracking)
-      if (toolResultId) {
+      if (
+        toolResultId &&
+        (variantId === "kort" ||
+          variantId === "varm" ||
+          variantId === "alternativ")
+      ) {
         trpc.declineFeedback.saveVariantCopy.mutate({
           toolResultId,
-          variant: variantId as "kort" | "varm" | "alternativ",
+          variant: variantId,
         });
       }
     } catch {

@@ -66,7 +66,7 @@ const PLAN_TOUR_STEPS: DriveStep[] = [
     popover: {
       title: "Hent inn én fase om gangen",
       description:
-        "Trykk «Legg fasen i oppgavene» når du er klar for en måned — så drukner du ikke i 12 måneder på en gang, og oppgavene havner rett på dashbordet.",
+        "Trykk «Legg fasen i oppgavene» når du er klar for en måned — så drukner du ikke i alt på en gang, og oppgavene havner rett på dashbordet.",
       side: "top",
       align: "start",
     },
@@ -354,7 +354,7 @@ export function PlanResult({
           <SectionHeading
             icon="calendar"
             title="Slik ruller du det ut"
-            subtitle="Hent inn én fase om gangen når du er klar — så drukner du ikke i 12 måneder på en gang"
+            subtitle="Hent inn én fase om gangen når du er klar — så drukner du ikke i alt på en gang"
           />
           <ol className="space-y-3">
             {timeline.map((month, index) => {
@@ -471,7 +471,7 @@ export function PlanResult({
             <CardContent className="space-y-4">
               {quickWins.length > 0 && (
                 <ul className="space-y-2">
-                  {quickWins.slice(0, 5).map((win, idx) => (
+                  {quickWins.map((win, idx) => (
                     <li key={win} className="flex items-start gap-2.5 text-sm">
                       <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary text-xs">
                         {idx + 1}

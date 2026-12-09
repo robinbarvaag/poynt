@@ -73,7 +73,7 @@ export const toolboxNavItems: NavItem[] = [
     feature: "svarPaHenvendelser",
   },
   {
-    title: "Podcast til innhald",
+    title: "Podcast til innhold",
     url: "/on-poynt/verktoy/podcast-til-innhald",
     icon: "mic",
     requiresAi: true,
@@ -111,6 +111,12 @@ export const businessNavItems: NavItem[] = [
     icon: "target",
     feature: "minStrategi",
   },
+  {
+    title: "Sosiale medier",
+    url: "/on-poynt/sosiale-medier",
+    icon: "share",
+    feature: "sosialeMedier",
+  },
 ];
 
 /** Tilbakemelding / ønsker — lever litt for seg selv, nær bunnen av menyen. */
@@ -127,171 +133,6 @@ export const accountMenuItem: NavItem = {
   url: "/on-poynt/innstillinger/medlemskap",
   icon: "credit-card",
 };
-
-export const tierConfig = {
-  free: {
-    icon: "zap" as IconName,
-    color: "text-slate-600 dark:text-slate-400",
-    bgColor: "bg-slate-100 dark:bg-slate-800",
-  },
-  pro: {
-    icon: "rocket" as IconName,
-    color: "text-primary",
-    bgColor: "bg-primary/10",
-  },
-  business: {
-    icon: "crown" as IconName,
-    color: "text-amber-600 dark:text-amber-400",
-    bgColor: "bg-amber-100 dark:bg-amber-900/30",
-  },
-};
-
-export const tools: {
-  icon: IconName;
-  title: string;
-  description: string;
-  href: string;
-  benefits: string[];
-}[] = [
-  {
-    icon: "compass",
-    title: "Kanalveileder",
-    description:
-      "Finn de beste markedsføringskanalene for din bedrift basert på målgruppe og ressurser.",
-    href: "/on-poynt/verktoy/kanalveileder",
-    benefits: ["Personlig analyse", "Prioritert liste"],
-  },
-  {
-    icon: "file-text",
-    title: "Markedsplan-generator",
-    description:
-      "Lag en komplett markedsplan med innholdsstrategi og publiseringsfrekvens.",
-    href: "/on-poynt/verktoy/markedsplan",
-    benefits: ["Skreddersydd", "Ukentlig plan"],
-  },
-  {
-    icon: "message-square-off",
-    title: "Si nei med stil",
-    description:
-      "Lag høflige, profesjonelle avslag på forespørsler du ikke rekker — uten å brenne broer.",
-    href: "/on-poynt/verktoy/avslag-generator",
-    benefits: ["Profesjonelt", "Vennlig tone"],
-  },
-  {
-    icon: "calendar",
-    title: "Årshjul",
-    description:
-      "Planlegg innholdet ditt gjennom året med AI-genererte forslag.",
-    href: "/on-poynt/verktoy/arsplanlegger",
-    benefits: ["12 måneder", "Sesongbasert"],
-  },
-  {
-    icon: "mic",
-    title: "Podcast til innhald",
-    description:
-      "Last opp ein podkast-episode og få blogginnlegg, sosiale postar og kapittelmerke automatisk.",
-    href: "/on-poynt/verktoy/podcast-til-innhald",
-    benefits: ["Whisper AI", "3 format på ein gong"],
-  },
-  {
-    icon: "send",
-    title: "Svar på henvendelser",
-    description:
-      "Lim inn en anmeldelse eller kundehenvendelse og få ferdige svar i bedriftens stemme.",
-    href: "/on-poynt/verktoy/svar-pa-henvendelser",
-    benefits: ["2-3 varianter", "Klar til å sende"],
-  },
-];
-
-export const quickActions = [
-  {
-    title: "Si nei med stil",
-    description: "Høflige avslag",
-    href: "/on-poynt/verktoy/avslag-generator",
-    icon: "message-square-off" as IconName,
-  },
-  {
-    title: "Ny markedsplan",
-    description: "Komplett strategi",
-    href: "/on-poynt/verktoy/markedsplan",
-    icon: "file-text" as IconName,
-  },
-  {
-    title: "Finn kanaler",
-    description: "Beste plattformer",
-    href: "/on-poynt/verktoy/kanalveileder",
-    icon: "compass" as IconName,
-  },
-  {
-    title: "Planlegg året",
-    description: "Innholdskalender",
-    href: "/on-poynt/verktoy/arsplanlegger",
-    icon: "calendar" as IconName,
-  },
-];
-
-export const adminNavItems: {
-  title: string;
-  href: string;
-  icon: IconName;
-  disabled?: boolean;
-}[] = [
-  {
-    title: "Oversikt",
-    href: "/admin",
-    icon: "layout-list",
-  },
-  {
-    title: "Bransjer",
-    href: "/admin/industries",
-    icon: "building-2",
-  },
-  {
-    title: "Prompt Templates",
-    href: "/admin/prompts",
-    icon: "file-text",
-    disabled: true,
-  },
-  {
-    title: "Brukere",
-    href: "/admin/users",
-    icon: "users",
-    disabled: true,
-  },
-];
-
-export const stats: {
-  title: string;
-  value: string;
-  description: string;
-  href: string;
-  icon: IconName;
-  disabled?: boolean;
-}[] = [
-  {
-    title: "Bransjer",
-    value: "20",
-    description: "Aktive bransjer",
-    href: "/admin/industries",
-    icon: "building-2",
-  },
-  {
-    title: "Prompt Templates",
-    value: "0",
-    description: "Kommer snart",
-    href: "/admin/prompts",
-    icon: "file-text",
-    disabled: true,
-  },
-  {
-    title: "Brukere",
-    value: "-",
-    description: "Kommer snart",
-    href: "/admin/users",
-    icon: "users",
-    disabled: true,
-  },
-];
 
 export const channelLinks: Record<string, string> = {
   LinkedIn: "https://linkedin.com",

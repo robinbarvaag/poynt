@@ -17,8 +17,10 @@ import {
   CardHeader,
   CardTitle,
   Label,
+  PageHeader,
   PageShell,
   Textarea,
+  toast,
 } from "@poynt/ui";
 import { useMemo, useState } from "react";
 
@@ -78,6 +80,9 @@ export function AdminFeedbackClient({ initial }: { initial: AdminItem[] }) {
         status: item.status,
         adminResponse: item.adminResponse ?? "",
       });
+      toast.success("Lagret. Medlemmet ser statusen og svaret.");
+    } catch {
+      toast.error("Kunne ikke lagre. Prøv igjen.");
     } finally {
       setSavingId(null);
     }
@@ -85,15 +90,10 @@ export function AdminFeedbackClient({ initial }: { initial: AdminItem[] }) {
 
   return (
     <PageShell>
-      <header className="space-y-1">
-        <h1 className="font-heading font-semibold text-2xl">
-          Tilbakemeldinger
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          Innspill og ønsker fra medlemmene. Sett status og skriv et valgfritt
-          svar som vises for den som sendte inn.
-        </p>
-      </header>
+      <PageHeader
+        title="Tilbakemeldinger"
+        description="Innspill og ønsker fra medlemmene. Sett status og skriv et valgfritt svar som vises for den som sendte inn."
+      />
 
       <div className="flex flex-wrap gap-2">
         <Button

@@ -157,10 +157,20 @@ export function faviconFor(website: string | null | undefined): string | null {
 /* Dato-utledning (samme i kalender, drilldown og .ics-feed)         */
 /* ------------------------------------------------------------------ */
 
-/** Uke (1-5) i en måned → en konkret dag. Klamret til 28 (gyldig i februar). */
-export function deriveDay(week: number): number {
-  const raw = (Math.max(1, week) - 1) * 7 + 2;
-  return Math.min(Math.max(raw, 1), 28);
+/**
+ * Uke (1-5) i en måned → en konkret dag. `slot` er forslagets plass blant
+ * forslagene i samme uke (0, 1, 2 …): de spres med to dagers mellomrom i stedet
+ * for å havne på samme dag (funnet 28.11.2026: alle ukens forslag lå på én
+ * dag). Klamret til månedens lengde (28 når den ikke er kjent).
+ */
+export function deriveDay(week: number, slot = 0, daysInMonth = 28): number {
+  const raw = (Math.max(1, week) - 1) * 7 + 2 + (slot % 3) * 2;
+  return Math.min(Math.max(raw, 1), daysInMonth);
+}
+
+/** Antall dager i en måned (1-12). */
+export function daysInMonth(year: number, month: number): number {
+  return new Date(year, month, 0).getDate();
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -170,13 +180,34 @@ export function toISODate(year: number, month: number, day: number): string {
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
-/** Utledet ISO-dato for et årshjul-forslag (år + måned + uke). */
+/** Utledet ISO-dato for et årshjul-forslag (år + måned + uke + plass i uka). */
 export function deriveISODate(
   year: number,
   month: number,
-  week: number
+  week: number,
+  slot = 0
 ): string {
-  return toISODate(year, month, deriveDay(week));
+  return toISODate(
+    year,
+    month,
+    deriveDay(week, slot, daysInMonth(year, month))
+  );
+}
+
+/**
+ * Plass i uka for hvert forslag i en måned: forslag nr. 2 i samme uke får 1,
+ * nr. 3 får 2 osv. Samme rekkefølge som `posts`, så kalender og .ics er enige.
+ */
+export function weekSlots(
+  posts: readonly ({ week?: number | null } | null | undefined)[]
+): number[] {
+  const seen = new Map<number, number>();
+  return posts.map((p) => {
+    const week = p?.week ?? 1;
+    const slot = seen.get(week) ?? 0;
+    seen.set(week, slot + 1);
+    return slot;
+  });
 }
 
 /**

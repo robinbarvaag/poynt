@@ -88,6 +88,8 @@ export function AppSidebar({ features }: { features: FeatureFlags }) {
     queryKey: ["chat", "unreadCount"],
     queryFn: () => trpc.chat.unreadCount.query(),
     refetchInterval: 30_000,
+    // Ikke spør etter uleste når fellesskapet er skrudd av.
+    enabled: features.fellesskap !== false,
   });
   const unread = unreadQuery.data?.total ?? 0;
 

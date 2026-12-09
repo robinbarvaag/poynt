@@ -4,11 +4,14 @@ import {
   type NavItem,
   accountMenuItem,
   businessNavItems,
+  communityNavItem,
+  feedbackNavItem,
   homeNavItem,
   learnNavItems,
   toolNavItems,
   toolboxNavItems,
 } from "@/lib/constants";
+import type { FeatureFlags, FeatureKey } from "@/lib/features/keys";
 import { Dialog, DialogContent, DialogTitle, cn } from "@poynt/ui";
 import { Icon, type IconName } from "@poynt/ui/icons";
 import { useRouter } from "next/navigation";
@@ -18,18 +21,33 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 type SearchIndexItem = { title: string; href: string; format: ContentFormat };
 type ContentFormat = "guide" | "kurs";
 
-type Hit = { title: string; href: string; icon: IconName; group: string };
+type Hit = {
+  title: string;
+  href: string;
+  icon: IconName;
+  group: string;
+  /** Treffet skjules når funksjonen er skrudd av i admin. */
+  feature?: FeatureKey;
+};
 
 // Statiske sider/verktøy — bygges én gang fra nav-konstantene.
 function pageHit(item: NavItem, group: string): Hit {
-  return { title: item.title, href: item.url, icon: item.icon, group };
+  return {
+    title: item.title,
+    href: item.url,
+    icon: item.icon,
+    group,
+    feature: item.feature,
+  };
 }
 const PAGE_HITS: Hit[] = [
   pageHit(homeNavItem, "Sider"),
+  pageHit(communityNavItem, "Sider"),
   ...toolNavItems.map((i) => pageHit(i, "Verktøy")),
   ...toolboxNavItems.map((i) => pageHit(i, "Verktøykassa")),
   ...learnNavItems.map((i) => pageHit(i, "Læring")),
   ...businessNavItems.map((i) => pageHit(i, "Din bedrift")),
+  pageHit(feedbackNavItem, "Sider"),
   pageHit(accountMenuItem, "Konto"),
 ];
 
@@ -44,7 +62,7 @@ const FORMAT_ICON: Record<SearchIndexItem["format"], IconName> = {
  * lazy fra /api/on-poynt/search-index første gang og caches). Pil opp/ned
  * navigerer, Enter går dit, Esc lukker.
  */
-export function SearchCommand() {
+export function SearchCommand({ features }: { features: FeatureFlags }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [content, setContent] = useState<Hit[] | null>(null);
@@ -91,23 +109,33 @@ export function SearchCommand() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  // Nullstill bare i det paletten åpnes. Tidligere lå dette sammen med
+  // `load` under — og siden `load` får ny identitet når indeksen begynner og
+  // slutter å laste, ble det du skrev første gang visket ut midt i ordet.
   useEffect(() => {
     if (open) {
-      void load();
       setQ("");
       setActive(0);
     }
+  }, [open]);
+
+  useEffect(() => {
+    if (open) void load();
   }, [open, load]);
 
   const query = q.trim().toLowerCase();
 
   // Flat, ordnet trefliste (for tastaturnavigering) + gruppert visning.
   const hits = useMemo(() => {
-    const all = query ? [...PAGE_HITS, ...(content ?? [])] : PAGE_HITS;
+    // Avskrudde funksjoner («On Poynt-funksjoner») skal ikke kunne søkes opp.
+    const pages = PAGE_HITS.filter(
+      (h) => !h.feature || features[h.feature] !== false
+    );
+    const all = query ? [...pages, ...(content ?? [])] : pages;
     return query
       ? all.filter((h) => h.title.toLowerCase().includes(query))
       : all;
-  }, [query, content]);
+  }, [query, content, features]);
 
   const groups = useMemo(() => {
     const order = [

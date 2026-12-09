@@ -54,6 +54,10 @@ interface PlannerFormProps {
   industries: Industry[];
   initialIndustry?: string | null;
   initialAudience?: AudienceType | null;
+  /** Kanaler fra Kanalveilederen (sterk/god match) — forhåndsvalgt. */
+  initialChannels?: YearlyPlannerRequest["channels"];
+  /** Tilbake til det lagrede årshjulet uten å lage et nytt. */
+  onCancel?: () => void;
 }
 
 const channelIcons: Record<string, IconName> = {
@@ -99,6 +103,8 @@ export function PlannerForm({
   industries,
   initialIndustry,
   initialAudience,
+  initialChannels = [],
+  onCancel,
 }: PlannerFormProps) {
   // «Profil-først»: bransje + målgruppe kommer fra bedriftsprofilen og vises som
   // prefylte chips. Mangler noe (eller vil brukeren endre), faller vi tilbake
@@ -113,7 +119,7 @@ export function PlannerForm({
     resolver: zodResolver(yearlyPlannerRequestSchema),
     defaultValues: {
       industry: initialIndustry ?? "",
-      channels: [],
+      channels: initialChannels,
       frequency: undefined,
       audience: initialAudience ?? undefined,
       tone: undefined,
@@ -145,7 +151,7 @@ export function PlannerForm({
           <Heading size="h2">Lag årshjulet ditt</Heading>
           <Text customStyles="max-w-2xl">
             Vi bruker det vi vet om bedriften din. Velg kanalene og frekvensen,
-            så setter vi sammen 12 måneder med innhold.
+            så setter vi sammen innholdet måned for måned, de neste 12 månedene.
           </Text>
         </div>
 
@@ -242,8 +248,13 @@ export function PlannerForm({
           render={({ field }) => (
             <FormItem className="space-y-3">
               <SectionTitle>Hvilke kanaler vil du planlegge?</SectionTitle>
+              {initialChannels.length > 0 && (
+                <p className="text-muted-foreground text-sm">
+                  Forhåndsvalgt fra Kanalveilederen. Endre gjerne.
+                </p>
+              )}
               <FormControl>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   {publishChannelTypes.map((type) => {
                     const isChecked = field.value?.includes(type) ?? false;
                     return (
@@ -395,7 +406,17 @@ export function PlannerForm({
           )}
         </div>
 
-        <div className="flex justify-end pt-2">
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          {onCancel && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onCancel}
+              disabled={isLoading}
+            >
+              Avbryt
+            </Button>
+          )}
           <Button
             type="button"
             onClick={handleGenerate}

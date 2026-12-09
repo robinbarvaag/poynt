@@ -5,3 +5,6 @@ import { redirect } from "next/navigation";
 export default function KursPage() {
   redirect("/on-poynt/laering?type=kurs");
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

@@ -117,6 +117,10 @@ export type YearlyPlannerRequest = z.infer<typeof yearlyPlannerRequestSchema>;
  */
 export const monthContentSchema = z.object({
   month: z.number().min(1).max(12),
+  // Året måneden ligger i. Årshjulet ruller 12 måneder fram, over årsskiftet,
+  // så året hører til måneden — ikke bare planen. Mangler på planer laget før
+  // 29.11.2026 (de dekket bare «resten av året»); da gjelder `plan.year`.
+  year: z.number().optional(),
   monthName: z.string(),
   theme: z.string(),
   posts: z.array(
@@ -151,6 +155,74 @@ export const yearlyPlanSchema = z.object({
 
 export type YearlyPlan = z.infer<typeof yearlyPlanSchema>;
 
+/** Antall måneder et årshjul dekker (fra inneværende måned og framover). */
+export const YEARLY_PLAN_MONTHS = 12;
+
+type MonthLike = { month?: number | null; year?: number | null };
+type PlanLike = {
+  year?: number | null;
+  months?: (MonthLike | null | undefined)[] | null;
+};
+
+/**
+ * Året en måned i planen ligger i. Nye planer har `year` per måned; eldre
+ * planer har bare `plan.year`.
+ */
+export function planMonthYear(
+  month: MonthLike | null | undefined,
+  plan: PlanLike | null | undefined,
+  fallbackYear = new Date().getFullYear()
+): number {
+  return month?.year || plan?.year || fallbackYear;
+}
+
+/** Månedene et nytt årshjul skal dekke, fra og med måneden `start` ligger i. */
+export function rollingPlanMonths(
+  start: Date,
+  count = YEARLY_PLAN_MONTHS
+): { year: number; month: number }[] {
+  const out: { year: number; month: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth() + i, 1);
+    out.push({ year: d.getFullYear(), month: d.getMonth() + 1 });
+  }
+  return out;
+}
+
+const SHORT_MONTHS_NB = [
+  "jan.",
+  "feb.",
+  "mars",
+  "april",
+  "mai",
+  "juni",
+  "juli",
+  "aug.",
+  "sep.",
+  "okt.",
+  "nov.",
+  "des.",
+];
+
+/**
+ * Perioden et årshjul dekker, til overskriften: «des. 2026 – nov. 2027», eller
+ * bare «2026» når alt ligger i samme år (eldre planer).
+ */
+export function planPeriodLabel(
+  plan: PlanLike | null | undefined
+): string | null {
+  const months = (plan?.months ?? []).filter(
+    (m): m is MonthLike & { month: number } => Boolean(m?.month)
+  );
+  const first = months[0];
+  const last = months[months.length - 1];
+  if (!first || !last) return plan?.year ? String(plan.year) : null;
+  const firstYear = planMonthYear(first, plan);
+  const lastYear = planMonthYear(last, plan);
+  if (firstYear === lastYear) return String(firstYear);
+  return `${SHORT_MONTHS_NB[first.month - 1]} ${firstYear} – ${SHORT_MONTHS_NB[last.month - 1]} ${lastYear}`;
+}
+
 /**
  * Skjema for det AI-en streamer (via `streamText` + `Output.object`). Alle
  * felter er påkrevd (årshjulet har ingen valgfrie felter), uten `.min/.max`-
@@ -161,6 +233,7 @@ export type YearlyPlan = z.infer<typeof yearlyPlanSchema>;
  */
 const streamMonthContentSchema = z.object({
   month: z.number(),
+  year: z.number(),
   monthName: z.string(),
   theme: z.string(),
   posts: z.array(

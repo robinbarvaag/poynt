@@ -156,3 +156,6 @@ export default async function KursDetailPage({
     </div>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

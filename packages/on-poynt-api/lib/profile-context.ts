@@ -1,5 +1,6 @@
 import { db } from "@poynt/on-poynt-db";
 import {
+  onPoyntSocialPost,
   onPoyntToolResult,
   onPoyntWorkspaceProfile,
 } from "@poynt/on-poynt-db/schema";
@@ -12,6 +13,7 @@ import {
 } from "@poynt/on-poynt-validators";
 import { and, desc, eq } from "drizzle-orm";
 import { getActiveWorkspaceId as resolveActiveWorkspaceId } from "./active-workspace";
+import { buildSocialContextBlock } from "./social/post-stats";
 
 /**
  * Nullable-variant av det aktive arbeidsområdet — returnerer null i stedet for å
@@ -41,7 +43,10 @@ export async function getWorkspaceProfileBlock(
     const profile = await db.query.onPoyntWorkspaceProfile.findFirst({
       where: eq(onPoyntWorkspaceProfile.workspaceId, workspaceId),
     });
-    if (!profile) return "";
+    // Innleggene fra koblede sosiale kontoer er en del av «hjernen» også når
+    // profilen ikke er fylt ut ennå.
+    const socialBlock = await getSocialPostsBlock(workspaceId);
+    if (!profile) return socialBlock;
 
     const lines: string[] = [];
     if (profile.companySize) {
@@ -128,14 +133,39 @@ export async function getWorkspaceProfileBlock(
       }
     }
 
-    if (lines.length === 0 && !briefBlock && !identityBlock) return "";
+    if (lines.length === 0 && !briefBlock && !identityBlock) return socialBlock;
     const profileBlock =
       lines.length > 0
         ? `\nBedriftsprofil (bruk denne aktivt):\n${lines.join("\n")}\n`
         : "";
-    return `${profileBlock}${briefBlock}${identityBlock}`;
+    return `${profileBlock}${briefBlock}${identityBlock}${socialBlock}`;
   } catch {
     // profilberikelse er valgfri — fortsett uten
+    return "";
+  }
+}
+
+/**
+ * Det bedriften faktisk har lagt ut (hentet fra koblede sosiale kontoer):
+ * tekstene som traff best. Gir verktøyene den ekte stemmen og et signal om hva
+ * følgerne responderer på. Tom streng uten koblede kontoer. Kaster aldri.
+ */
+async function getSocialPostsBlock(workspaceId: string): Promise<string> {
+  try {
+    const posts = await db
+      .select({
+        caption: onPoyntSocialPost.caption,
+        likeCount: onPoyntSocialPost.likeCount,
+        commentsCount: onPoyntSocialPost.commentsCount,
+        insights: onPoyntSocialPost.insights,
+        postedAt: onPoyntSocialPost.postedAt,
+      })
+      .from(onPoyntSocialPost)
+      .where(eq(onPoyntSocialPost.workspaceId, workspaceId))
+      .orderBy(desc(onPoyntSocialPost.postedAt))
+      .limit(50);
+    return buildSocialContextBlock(posts);
+  } catch {
     return "";
   }
 }

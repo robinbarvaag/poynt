@@ -64,11 +64,13 @@
   --chart-4: #b6c454; /* Yellow Green */
   --chart-5: #ff6e8a; /* Bright Pink */
 
-  --sidebar: #ccfcff; /* Mint Green */
+  /* Sidebaren ligger på samme Azure som siden (innholdet er det løftede
+     kortet). Aktivt/hover-punkt får en rolig Platinum-flate. */
+  --sidebar: #f2fafa; /* Azure */
   --sidebar-foreground: #004029; /* Forrest Green */
   --sidebar-primary: #29664f; /* Castelton */
   --sidebar-primary-foreground: #f2fafa; /* Azure */
-  --sidebar-accent: #abe3e3; /* Celeste */
+  --sidebar-accent: #d7e1de; /* Platinum */
   --sidebar-accent-foreground: #004029; /* Forrest Green */
   --sidebar-border: #d7e1de; /* Platinum */
   --sidebar-ring: #29664f; /* Castelton */
@@ -127,6 +129,16 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  /* Sidebar-tokens (medlemsområdet). Uten disse ga bg-sidebar/-accent ingen
+     farge: mobilmenyen ble gjennomsiktig, og aktivt menypunkt fikk ingen flate. */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 
   /* Offisiell utvidet palett — eksakte merkefarger fra
      poynt-assets/«Poynt - Utvidet fargepalett.pdf». Gir utilities som

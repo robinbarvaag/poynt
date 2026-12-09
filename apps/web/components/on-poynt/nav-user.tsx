@@ -23,7 +23,6 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startShellTour } from "./shell-tour";
-import { ThemeToggle } from "./theme-toggle";
 
 export function NavUser() {
   const { isMobile } = useSidebar();
