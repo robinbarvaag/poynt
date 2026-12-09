@@ -253,8 +253,11 @@ export function SiteHeader({
             {logo}
           </Link>
 
-          {/* Desktop-navigasjon */}
-          <div className="hidden items-center gap-0.5 md:flex">
+          {/* Desktop-navigasjon. Først fra lg: seks menypunkter + logo +
+              handlekurv + CTA trenger ~1000px. Mellom md og lg (nettbrett,
+              iPhone Duo liggende) brøt etikettene over to linjer og CTA-en
+              ble klippet av høyre kant — der er hamburgeren bedre. */}
+          <div className="hidden items-center gap-0.5 lg:flex">
             {navItems.map((item, index) => {
               const hasSub = !!item.subItems?.length;
               return (
@@ -282,7 +285,7 @@ export function SiteHeader({
                     aria-haspopup={hasSub || undefined}
                     aria-expanded={hasSub ? openDropdown === index : undefined}
                     className={cn(
-                      "relative flex items-center gap-1 rounded-full px-4 py-2 font-medium text-sm transition-colors",
+                      "relative flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 font-medium text-sm transition-colors xl:px-4",
                       isActive(item)
                         ? "text-foreground"
                         : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
@@ -363,7 +366,7 @@ export function SiteHeader({
                 variant="ghost"
                 size="icon"
                 aria-label="Meny"
-                className="size-11 rounded-full md:hidden"
+                className="size-11 rounded-full lg:hidden"
                 onClick={() => setMobileOpen(true)}
               >
                 <Menu className="size-6" />
