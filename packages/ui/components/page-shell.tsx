@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../lib/utils";
 
-export interface PageShellProps {
+export interface PageShellProps
+  extends Omit<ComponentProps<"div">, "className" | "children"> {
   /**
    * Bredden på innholdskolonnen. «full» (default) bruker hele flaten — samme som
    * dashbordet. «narrow» sentrerer en smal kolonne for skjema/innstillinger.
@@ -26,9 +27,13 @@ export function PageShell({
   width = "full",
   className,
   children,
+  ...props
 }: PageShellProps) {
   return (
-    <div className={cn("flex flex-col gap-8", WIDTH[width], className)}>
+    <div
+      className={cn("flex flex-col gap-8", WIDTH[width], className)}
+      {...props}
+    >
       {children}
     </div>
   );

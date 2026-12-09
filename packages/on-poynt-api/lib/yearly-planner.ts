@@ -5,6 +5,7 @@ import {
   contentToneLabels,
   frequencyLabels,
   publishChannelLabels,
+  rollingPlanMonths,
   yearlyPlanStreamSchema,
 } from "@poynt/on-poynt-validators";
 import { type DeepPartial, Output, streamText } from "ai";
@@ -59,7 +60,19 @@ export async function streamYearlyPlan({
     "desember",
   ];
   const currentMonthName = monthNamesNb[now.getMonth()];
-  const remainingMonths = 12 - currentMonth + 1;
+  // Årshjulet ruller 12 måneder fram fra inneværende måned, over årsskiftet.
+  // Før dekket det «resten av året» — i slutten av november bare to måneder.
+  const span = rollingPlanMonths(now);
+  const first = span[0];
+  const last = span[span.length - 1];
+  const spanText = span
+    .map(
+      (m) =>
+        `${monthNamesNb[m.month - 1]} ${m.year} (month ${m.month}, year ${m.year})`
+    )
+    .join(", ");
+  // Uka i inneværende måned vi er i nå (1-5) — tidligere uker er passert.
+  const currentWeek = Math.min(5, Math.ceil(now.getDate() / 7));
 
   const system = await resolveSystemPrompt("yearly-planner-system", {
     currentYear,
@@ -71,7 +84,7 @@ export async function streamYearlyPlan({
   const profileBlock = await getWorkspaceProfileBlock(userId);
 
   const prompt = `
-Lag en innholdsplan for resten av ${currentYear}, fra og med ${currentMonthName}:
+Lag en innholdsplan for de neste 12 månedene, fra og med ${currentMonthName} ${first.year} til og med ${monthNamesNb[last.month - 1]} ${last.year}:
 
 Bransje: ${industry}
 Kanaler: ${channelsText}
@@ -81,7 +94,19 @@ ${tone ? `Tone of voice: ${contentToneLabels[tone]}` : ""}
 ${importantDates ? `Viktige datoer for bedriften: ${importantDates}` : ""}
 ${focusTopics ? `Fokusområder/temaer: ${focusTopics}` : ""}
 ${profileBlock}
-Lag en praktisk plan med konkrete innholdsideer, tilpasset bransjen og norske sesonger. Planen skal dekke månedene fra og med ${currentMonthName} (måned ${currentMonth}) til og med desember — ${remainingMonths} måneder totalt. IKKE lag innhold for måneder som allerede er passert i år. Bruk riktig "month"-nummer (${currentMonth}–12) og norsk "monthName" for hver måned. Sett "year" til ${currentYear}.`;
+PERIODE (gjelder foran alt annet om hvilke måneder planen skal dekke):
+- "months" skal ha nøyaktig 12 måneder, i denne rekkefølgen: ${spanText}.
+- Hver måned skal ha riktig "month" (1-12), "year" og norsk "monthName" som over. Planen går over årsskiftet — måneder etter desember ligger i ${first.year + 1}.
+- Sett "year" på planen til ${currentYear} (startåret).
+- I ${currentMonthName} ${first.year} er dagens dato den ${now.getDate()}.: bruk bare "week" ${currentWeek} eller senere, og bare merkedager fra i dag og framover.
+
+KVALITET:
+- Bare kanalene over (${channelsText}). "channel" skal være nøyaktig ett av disse navnene.
+- Fordel innleggene utover måneden: bruk ulike "week"-verdier (1-5), og legg aldri flere innlegg enn frekvensen tilsier i samme uke.
+- Skriv alt på norsk bokmål. Ingen engelske ord der det finnes et vanlig norsk ord (skriv «innlegg», ikke «post»; «tips», ikke «tip»). Unntak: faste formatnavn som «reel» og «story».
+- Ingen metakommentarer eller notater til deg selv i teksten (som «ikke bransjerelevant, hopp over»). Passer en merkedag ikke for bransjen, så utelat den.
+- Hver idé skal være konkret nok til at bedriften kan lage innlegget direkte.
+`;
 
   const result = streamText({
     model: flagshipModel,

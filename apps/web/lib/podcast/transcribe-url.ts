@@ -94,6 +94,19 @@ function filenameFromUrl(url: string): string {
  * Tek ein RSS-feed og gir ei liste over episodar (nyaste først). Ein direkte
  * lyd-URL gir ein enkelt-episode-liste. Spotify/Apple-sider gir vennleg feil.
  */
+function isPlayerPage(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return (
+      host === "open.spotify.com" ||
+      host === "spotify.link" ||
+      host === "podcasts.apple.com"
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function parsePodcastFeed(
   inputUrl: string
 ): Promise<PodcastEpisode[]> {
@@ -104,6 +117,15 @@ export async function parsePodcastFeed(
         audioUrl: unwrapTrackingUrl(inputUrl),
       },
     ];
+  }
+
+  // Spotify og Apple Podcasts er avspillersider, ikke lyd — og Spotify svarer
+  // roboter med feilkode, så de endte i den generelle «kunne ikke hente»-feilen
+  // i stedet for den som forklarer hva man skal lime inn.
+  if (isPlayerPage(inputUrl)) {
+    throw new PodcastUrlError(
+      "Dette er en Spotify-/Apple-side, ikke selve lydfila. Lim inn RSS-feeden til podkasten eller en direkte lyd-URL (.mp3)."
+    );
   }
 
   let res: Response;

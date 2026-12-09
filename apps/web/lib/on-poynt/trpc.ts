@@ -20,3 +20,20 @@ export const trpc = createTRPCClient<AppRouter>({
     }),
   ],
 });
+
+export type OnPoyntTrpc = typeof trpc;
+
+/**
+ * Samme klient, men med `keepalive: true` — forespørselen fullføres selv om
+ * siden lukkes. Kun for små kall når siden forlates (f.eks. ventende
+ * slettinger i `useUndoableDelete`); nettleseren tillater bare ~64 kB i alt.
+ */
+export const trpcKeepalive: OnPoyntTrpc = createTRPCClient<AppRouter>({
+  links: [
+    httpBatchLink({
+      url: `${getBaseUrl()}/on-poynt/api/trpc`,
+      fetch: (url, options) =>
+        fetch(url, { ...(options as RequestInit), keepalive: true }),
+    }),
+  ],
+});

@@ -1,6 +1,8 @@
 import { BrandGlimpseCard } from "@/components/on-poynt/dashboard/brand-glimpse-card";
 import { UpcomingPostsCard } from "@/components/on-poynt/dashboard/upcoming-posts-card";
 import { TasksCard } from "@/components/on-poynt/tasks/tasks-card";
+import { toolboxNavItems } from "@/lib/constants";
+import type { FeatureKey } from "@/lib/features/keys";
 import { getFeatureFlags } from "@/lib/features/server";
 import { getDashboardState } from "@/lib/on-poynt/dashboard-state";
 import {
@@ -44,88 +46,137 @@ function RhythmCheck({
   );
 }
 
+// Forklaringen på hvert verktøy i verktøykassa. Navn, ikon og lenke kommer fra
+// menyen (lib/constants), så dashbordet og sidebaren aldri spriker.
+const TOOLBOX_COPY: Partial<
+  Record<FeatureKey, { whatItDoes: string; whenToUse: string }>
+> = {
+  siNeiMedStil: {
+    whatItDoes:
+      "Lag høflige, profesjonelle avslag på forespørsler du ikke rekker.",
+    whenToUse: "noen ber om noe du må takke nei til.",
+  },
+  svarPaHenvendelser: {
+    whatItDoes:
+      "Få ferdige svar på anmeldelser, klager og kundehenvendelser — i bedriftens stemme.",
+    whenToUse: "du har fått en melding du ikke helt vet hva du skal svare på.",
+  },
+  podcastTilInnhold: {
+    whatItDoes:
+      "Gjør en podkast-episode om til blogginnlegg, sosiale poster og kapittelmerker.",
+    whenToUse: "du har en episode du vil få mer innhold ut av.",
+  },
+};
+
 export default async function DashboardPage() {
-  const [{ hero, stages, brandIdentity }, features] = await Promise.all([
-    getDashboardState(),
-    getFeatureFlags(),
-  ]);
+  const features = await getFeatureFlags();
+  const { hero, stages, fullySetUp, brandIdentity } =
+    await getDashboardState(features);
+
+  const toolbox = toolboxNavItems.flatMap((item) => {
+    const copy = item.feature ? TOOLBOX_COPY[item.feature] : undefined;
+    return copy && item.feature && features[item.feature]
+      ? [{ ...item, ...copy }]
+      : [];
+  });
+
+  // Kortene i «Din rytme» følger funksjonene de hører til. Oppgavene er
+  // alltid med — de kan legges inn for hånd.
+  const showUpcomingPosts = features.arshjul;
+  const showBrand = features.minBedrift;
+  const showRhythm = features.markedsplan || features.arshjul;
 
   return (
     <PageShell>
       {/* Tilstandsstyrt topp — hvor du er + det ene neste steget */}
       <NextStepHero {...hero} />
 
-      {/* Signaturen: den guidede veien gjennom oppsettet */}
-      <div data-tour="journey">
-        <JourneyPath title="Slik kommer du i gang" stages={stages} />
-      </div>
+      {/* Signaturen: den guidede veien gjennom oppsettet. Når alt er gjort,
+          har den gjort jobben sin — da tar rytmen over, og siden blir roligere. */}
+      {stages.length > 0 && !fullySetUp && (
+        <div data-tour="journey">
+          <JourneyPath title="Slik kommer du i gang" stages={stages} />
+        </div>
+      )}
 
       {/* Din rytme — det daglige/ukentlige når oppsettet er i gang */}
       <section className="space-y-5">
         <SectionTitle>Din rytme</SectionTitle>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <TasksCard />
-          <UpcomingPostsCard />
+        <div
+          className={
+            showUpcomingPosts ? "grid gap-6 lg:grid-cols-2" : "grid gap-6"
+          }
+        >
+          <TasksCard
+            hasMarketingPlan={features.markedsplan}
+            hasYearWheel={features.arshjul}
+          />
+          {showUpcomingPosts && <UpcomingPostsCard />}
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Samme Card-komponent som de andre flatene — ett tydelig merket kort
-              i stedet for to løse bokser. */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Din faste rytme</CardTitle>
-              <CardDescription>
-                To faste sjekkpunkter som holder markedsføringen i gang.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-5 sm:grid-cols-2">
-                <RhythmCheck
-                  icon="clock"
-                  title="Hver uke"
-                  text="Sett av en halvtime til å lage og planlegge ukas innhold."
-                />
-                <RhythmCheck
-                  icon="refresh"
-                  title="Hvert kvartal"
-                  text="Se over markedsplanen og juster kursen etter det som funker."
-                />
-              </div>
-            </CardContent>
-          </Card>
+        {(showRhythm || showBrand) && (
+          <div
+            className={
+              showRhythm && showBrand
+                ? "grid gap-6 lg:grid-cols-2"
+                : "grid gap-6"
+            }
+          >
+            {/* Samme Card-komponent som de andre flatene — ett tydelig merket
+                kort i stedet for to løse bokser. */}
+            {showRhythm && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Din faste rytme</CardTitle>
+                  <CardDescription>
+                    To faste sjekkpunkter som holder markedsføringen i gang.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <RhythmCheck
+                      icon="clock"
+                      title="Hver uke"
+                      text="Sett av en halvtime til å lage og planlegge ukas innhold."
+                    />
+                    <RhythmCheck
+                      icon="refresh"
+                      title="Hvert kvartal"
+                      text="Se over markedsplanen og juster kursen etter det som funker."
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
-          {/* Lite glimt av den visuelle merkevaren, med snarvei til boka */}
-          <BrandGlimpseCard identity={brandIdentity} />
-        </div>
+            {/* Lite glimt av den visuelle merkevaren, med snarvei til boka */}
+            {showBrand && <BrandGlimpseCard identity={brandIdentity} />}
+          </div>
+        )}
       </section>
 
       {/* Verktøykassa — nyttige verktøy utenom kjernereisen. Kortene følger
           feature-flaggene fra admin («On Poynt-funksjoner»). */}
-      {(features.siNeiMedStil || features.podcastTilInnhold) && (
+      {toolbox.length > 0 && (
         <section className="space-y-5">
           <SectionTitle>Verktøykassa</SectionTitle>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {features.siNeiMedStil && (
+            {toolbox.map((tool) => (
               <ToolboxCard
-                name="Si nei med stil"
-                whatItDoes="Lag høflige, profesjonelle avslag på forespørsler du ikke rekker."
-                whenToUse="noen ber om noe du må takke nei til."
-                icon="message-square-off"
-                href="/on-poynt/verktoy/avslag-generator"
+                key={tool.url}
+                name={tool.title}
+                whatItDoes={tool.whatItDoes}
+                whenToUse={tool.whenToUse}
+                icon={tool.icon}
+                href={tool.url}
               />
-            )}
-            {features.podcastTilInnhold && (
-              <ToolboxCard
-                name="Podcast til innhald"
-                whatItDoes="Gjør en podkast-episode om til blogginnlegg, sosiale poster og kapittelmerker."
-                whenToUse="du har en episode du vil få mer innhold ut av."
-                icon="mic"
-                href="/on-poynt/verktoy/podcast-til-innhald"
-              />
-            )}
+            ))}
           </div>
         </section>
       )}
     </PageShell>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

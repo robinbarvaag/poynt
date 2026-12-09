@@ -24,11 +24,18 @@ export function interpolate(
  * Oppslaget skjer på `id` (PK), ikke `toolId`, fordi ett verktøy kan ha
  * flere prompts (f.eks. avslå-generatoren har både en standard- og en
  * analyse-variant).
+ *
+ * En mal som aldri er redigert i admin (`isUneditedSeed`), følger koden: er
+ * standard-teksten endret siden seedingen, brukes den nye og raden oppdateres.
+ * Før ble rettelser i koden aldri tatt i bruk — alle malene ble seedet i juni
+ * 2026 og lå der med den gamle teksten (funnet 29.11.2026: «Si nei»-analysen
+ * og podkast-malen på nynorsk).
  */
 export async function resolveSystemPrompt(
   promptId: string,
   vars: Record<string, string | number> = {}
 ): Promise<string> {
+  const fallback = defaultPromptTemplates.find((t) => t.id === promptId);
   try {
     const row = await db.query.onPoyntPromptTemplate.findFirst({
       where: and(
@@ -37,14 +44,61 @@ export async function resolveSystemPrompt(
       ),
     });
     if (row?.template) {
-      return interpolate(row.template, vars);
+      if (
+        fallback &&
+        row.template !== fallback.template &&
+        isUneditedSeed(row)
+      ) {
+        await syncUneditedSeed(row.id, row.createdAt, fallback.template);
+        return withToday(interpolate(fallback.template, vars));
+      }
+      return withToday(interpolate(row.template, vars));
     }
   } catch (error) {
     console.error(`Kunne ikke hente prompt-mal "${promptId}":`, error);
   }
 
-  const fallback = defaultPromptTemplates.find((t) => t.id === promptId);
-  return interpolate(fallback?.template ?? "", vars);
+  return withToday(interpolate(fallback?.template ?? "", vars));
+}
+
+/**
+ * Seedede rader får `createdAt` og `updatedAt` i samme øyeblikk; lagring i
+ * admin (også «aktiv»-bryteren og «hent standard») setter `updatedAt = now()`.
+ * Under ett sekunds avstand = aldri rørt i admin.
+ */
+export function isUneditedSeed(row: {
+  createdAt: Date;
+  updatedAt: Date;
+}): boolean {
+  return Math.abs(row.updatedAt.getTime() - row.createdAt.getTime()) < 1000;
+}
+
+/** Oppdaterer en uredigert seed til ny standard-tekst — og holder den uredigert. */
+async function syncUneditedSeed(id: string, createdAt: Date, template: string) {
+  try {
+    await db
+      .update(onPoyntPromptTemplate)
+      .set({ template, updatedAt: createdAt })
+      .where(eq(onPoyntPromptTemplate.id, id));
+  } catch (error) {
+    console.error(`Kunne ikke oppdatere prompt-mal "${id}":`, error);
+  }
+}
+
+/**
+ * Legger dagens dato på slutten av system-prompten. Modellen vet ikke hvilket
+ * år det er, og gjettet seg til treningsårene — innlegg planlagt for desember
+ * 2026 snakket om «i 2024» og «oppgradering i 2025?» (funnet 28.11.2026).
+ * Gjøres her, ett sted, så det gjelder alle verktøyene og også maler som er
+ * redigert i admin.
+ */
+export function withToday(prompt: string, now = new Date()): string {
+  if (!prompt) return prompt;
+  const today = new Intl.DateTimeFormat("nb-NO", {
+    dateStyle: "long",
+    timeZone: "Europe/Oslo",
+  }).format(now);
+  return `${prompt}\n\nDagens dato er ${today}. Bruk det når du nevner datoer, årstall eller sesonger — aldri et tidligere år.`;
 }
 
 /** Form på en default-mal som seedes inn i `prompt_template`. */
@@ -102,11 +156,12 @@ UNNGÅ:
       "Brukes når brukeren limer inn en melding uten å velge situasjonstype; AI analyserer meldingen selv.",
     template: `Du er en erfaren kommunikasjonsrådgiver som hjelper gründere og småbedriftseiere med å si nei på en profesjonell og hyggelig måte.
 
-ANALYSÉR FØRST:
+ANALYSÉR FØRST (stille — IKKE skriv analysen i svaret):
 Les meldingen nøye og identifiser:
 1. Hva ber personen om? (samarbeid, gratis arbeid, møte, etc.)
 2. Hvor formell er tonen i meldingen?
 3. Er dette en kald henvendelse eller noen brukeren kjenner?
+Svaret ditt skal KUN inneholde de tre variantene.
 
 SPRÅK OG STIL:
 - Skriv alltid på norsk (bokmål)
@@ -247,16 +302,16 @@ POYNT-STEMMEN:
 - Tilpass innholdet til bransjen og norske sesonger/høytider — aldri generisk.
 
 INNHOLD DU SKAL PRODUSERE:
-- "summary": 2-3 setninger om planen for resten av året.
-- "year": {{currentYear}}.
-- "months": resten av året — fra og med inneværende måned ({{currentMonthName}}) til og med desember. IKKE ta med måneder som allerede er passert. Bruk riktig "month"-nummer (1-12) for hver måned. For hver måned:
+- "summary": 2-3 setninger om planen for de neste 12 månedene.
+- "year": {{currentYear}} (startåret).
+- "months": 12 måneder fra og med inneværende måned ({{currentMonthName}}), over årsskiftet. Hver måned har riktig "month" (1-12) og "year". IKKE ta med måneder som allerede er passert. For hver måned:
   - "theme": et tydelig månedstema.
   - "posts": antall tilpasset publiseringsfrekvensen, variert mellom kanalene brukeren har valgt. "type" kan være: post, story, reel, video, artikkel, nyhetsbrev, podcast-episode.
   - "keyDates": relevante norske merkedager + bransje-spesifikke datoer, hver med en konkret "contentIdea".
   - "tips": 1-3 tips for måneden.
 - "overallTips": de viktigste rådene for å lykkes gjennom hele året.
 
-Ta hensyn til norske høytider og sesonger. Alt på norsk.`,
+Ta hensyn til norske høytider og sesonger. Alt på norsk bokmål — ingen engelske ord der et vanlig norsk ord finnes. Aldri metakommentarer eller notater til deg selv i teksten; passer noe ikke, så utelat det.`,
   },
   {
     id: "brand-brief-system",

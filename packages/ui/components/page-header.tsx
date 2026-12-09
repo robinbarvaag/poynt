@@ -37,7 +37,11 @@ export function PageHeader({
     >
       <div className="space-y-1.5">
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <Heading size="h2">{title}</Heading>
+        {/* Sidens ene h1 — i h2-størrelse, som er app-skalaen (h1-størrelsen
+            er forbeholdt markedssidene). */}
+        <Heading size="h2" asChild>
+          <h1>{title}</h1>
+        </Heading>
         {description && (
           <Text variant="muted" customStyles="max-w-2xl">
             {description}

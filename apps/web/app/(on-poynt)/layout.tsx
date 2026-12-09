@@ -68,7 +68,14 @@ export default function OnPoyntRootLayout({
       className={cn(poppins.variable, bricolage.variable)}
       suppressHydrationWarning
     >
-      <body className={cn("min-h-screen bg-background font-sans antialiased")}>
+      {/* `on-poynt-scope` gir bare `border`-klasser border-tokenet som
+          standardfarge (se globals.css) — på body, så dialoger/menyer i
+          portaler også dekkes. */}
+      <body
+        className={cn(
+          "on-poynt-scope min-h-screen bg-background font-sans antialiased"
+        )}
+      >
         {/* Interne lenker i @poynt/ui skal navigere på klienten, ikke laste
             hele siden på nytt. */}
         <UILinkProvider>{children}</UILinkProvider>

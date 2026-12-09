@@ -103,9 +103,6 @@ export function MarketingPlanClient({
     MarketingPlanStream
   >({
     action: marketingPlanStreamAction,
-    toolId: "marketing-plan",
-    title: "Markedsplan",
-    buildResult: (data) => ({ plan: data }),
     onError: () => {
       toast.error("Kunne ikke generere markedsplan. Prøv igjen.");
       setView("intro");
@@ -141,14 +138,19 @@ export function MarketingPlanClient({
     }
   }, []);
 
-  // Auto-materialiser når en FERSK plan er ferdig generert og lagret (ikke når
-  // en tidligere lagret plan bare åpnes — da ville vi nullstilt avhukingen).
+  // En FERSK plan er lagret: serveren har allerede lagt «Kom i gang»-punktene i
+  // oppgavelista og ryddet bort fase-oppgavene fra forrige plan (se
+  // `replacePlanTasks` i actions/marketing-plan.ts — gjøres der så det skjer
+  // selv om siden lukkes underveis). Her speiler vi bare det i visningen.
   useEffect(() => {
     if (!saved || shownSavedPlan) return;
     if (syncedRef.current === saved.id) return;
     syncedRef.current = saved.id;
-    materialize(result);
-  }, [saved, result, shownSavedPlan, materialize]);
+    setPulledPhases(new Set());
+    if ((result?.quickWins?.length ?? 0) > 0) {
+      toast.success("Oppgavene er lagt i lista di.");
+    }
+  }, [saved, result, shownSavedPlan]);
 
   // Hent hvilke utrullingsfaser som allerede ligger i oppgavelista, så hver fase
   // viser «Lagt i oppgavene» i stedet for «Legg i oppgavene».
@@ -202,8 +204,9 @@ export function MarketingPlanClient({
     await generate(data);
   }
 
+  // «Lag ny plan» åpner skjemaet, men den gamle planen beholdes til en ny
+  // faktisk lages — så «Avbryt» kan gå tilbake til den.
   function handleReset() {
-    setShownSavedPlan(null);
     setView("form");
   }
 
@@ -246,7 +249,7 @@ export function MarketingPlanClient({
               title="Lag din skreddersydde markedsplan"
               description="Slutt å gjette hva du skal gjøre. Vi bygger en komplett strategi tilpasset bransjen, målet og ressursene dine — og legger oppgavene rett i lista di."
               steps={PLAN_STEPS}
-              footnote="Ca. 1 minutt • Bygger på bedriftsprofilen din"
+              footnote="Ca. 2 minutter • Bygger på bedriftsprofilen din"
             >
               <ToolReadiness
                 fields={readinessFields}
@@ -297,6 +300,9 @@ export function MarketingPlanClient({
               initialIndustry={initialIndustry}
               initialCompanySize={initialCompanySize}
               initialTargetAudience={initialTargetAudience}
+              onCancel={
+                shownSavedPlan || result ? () => setView("result") : undefined
+              }
             />
           </motion.div>
         )}

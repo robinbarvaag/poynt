@@ -1,6 +1,6 @@
 import { revalidateTag } from "next/cache";
 import type { Field, GlobalConfig } from "payload";
-import type { FeatureKey } from "../lib/features/keys";
+import { DEFAULT_FEATURE_FLAGS, type FeatureKey } from "../lib/features/keys";
 
 /**
  * Feature-flagg for On Poynt-medlemsområdet. Hver bryter styrer både
@@ -16,7 +16,7 @@ function featureField(
     name,
     type: "checkbox",
     label,
-    defaultValue: true,
+    defaultValue: DEFAULT_FEATURE_FLAGS[name],
     admin: { description },
   };
 }
@@ -110,6 +110,11 @@ export const OnPoyntFeatures: GlobalConfig = {
           "minStrategi",
           "Min strategi",
           "Strategi-oversikten (merkevare-boka)."
+        ),
+        featureField(
+          "sosialeMedier",
+          "Sosiale medier",
+          "Medlemmene kobler til Instagram og ser innleggene sine med tall. Krever at Instagram-appen er satt opp først (se docs/SOSIALE-MEDIER.md) — la den stå av til det er gjort."
         ),
         featureField(
           "tilbakemelding",

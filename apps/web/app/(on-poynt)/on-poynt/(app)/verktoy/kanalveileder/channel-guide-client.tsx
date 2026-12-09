@@ -81,13 +81,6 @@ export function ChannelGuideClient({
     ChannelGuideStream
   >({
     action: channelGuideStreamAction,
-    toolId: "channel-guide",
-    title: "Kanalanbefaling",
-    buildResult: (data) => ({
-      channels: data.channels,
-      reasoning: data.reasoning,
-      nextSteps: data.nextSteps,
-    }),
     onError: () => {
       toast.error("Kunne ikke generere anbefalinger. Prøv igjen.");
       setView("ready");
@@ -137,9 +130,30 @@ export function ChannelGuideClient({
     runGeneration(data);
   }
 
+  // «Ta quizen på nytt» åpner quizen. Før gikk den til klar-skjermen, der
+  // «Generer anbefaling» hoppet over quizen.
   function handleReset() {
-    setView("ready");
+    setView("quiz");
   }
+
+  // Hvor «Avbryt»/«Tilbake til anbefalingen» går: den ferske anbefalingen,
+  // ellers den lagrede. Før fantes ingen vei tilbake uten å laste siden på nytt.
+  const backView: ViewState | null =
+    result?.channels && result.channels.length > 0
+      ? "result"
+      : initialSavedResult
+        ? "saved"
+        : null;
+
+  // Quizen fylles ut med profilen + svarene fra forrige kjøring.
+  const lastInputs = (initialSavedResult?.inputs ??
+    {}) as Partial<ChannelGuideRequest>;
+  const quizInitialValues: Partial<ChannelGuideRequest> = {
+    ...lastInputs,
+    mainGoal: profile.mainGoal ?? lastInputs.mainGoal,
+    weeklyTime: profile.weeklyTime ?? lastInputs.weeklyTime,
+    strengths: profile.strengths ?? lastInputs.strengths,
+  };
 
   function startQuiz() {
     setView("quiz");
@@ -192,7 +206,7 @@ export function ChannelGuideClient({
               title="Finn dine riktige markedsføringskanaler"
               description="Vi bruker det vi vet om bedriften din til å peke ut kanalene som faktisk passer. Jo mer komplett profilen er, desto mer treffsikker blir anbefalingen."
               steps={CHANNEL_STEPS}
-              footnote="Bygger på bedriftsprofilen din • Tar under ett minutt"
+              footnote="Bygger på bedriftsprofilen din • Tar rundt ett minutt"
             >
               <ToolReadiness
                 fields={readinessFields}
@@ -235,6 +249,18 @@ export function ChannelGuideClient({
                   </>
                 )}
               </ToolReadiness>
+              {backView && (
+                <div className="mt-4 flex justify-center">
+                  <Button
+                    variant="ghost"
+                    onClick={() => setView(backView)}
+                    className="gap-2"
+                  >
+                    <Icon name="arrow-left" className="size-4" />
+                    Tilbake til anbefalingen
+                  </Button>
+                </div>
+              )}
             </ToolIntro>
           </motion.div>
         )}
@@ -268,8 +294,14 @@ export function ChannelGuideClient({
               onSubmit={handleSubmit}
               isLoading={isPending}
               industries={industries}
-              initialIndustryId={profile.industryId}
-              initialTargetAudience={profile.audienceType}
+              initialIndustryId={
+                profile.industryId ?? lastInputs.industryId ?? null
+              }
+              initialTargetAudience={
+                profile.audienceType ?? lastInputs.targetAudience ?? null
+              }
+              initialValues={quizInitialValues}
+              onCancel={() => setView(backView ?? "ready")}
             />
           </motion.div>
         )}

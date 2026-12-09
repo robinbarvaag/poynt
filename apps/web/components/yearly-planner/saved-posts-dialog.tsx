@@ -7,6 +7,8 @@ import {
   parseISODate,
 } from "@/lib/on-poynt/scheduled-posts";
 import { trpc } from "@/lib/on-poynt/trpc";
+import { positionOf, reinsert } from "@/lib/on-poynt/undoable-delete";
+import { useUndoableDelete } from "@/lib/on-poynt/use-undoable-delete";
 import {
   Badge,
   Button,
@@ -21,6 +23,8 @@ import {
 import { Icon } from "@poynt/ui/icons";
 import { cn } from "@poynt/ui/lib/utils";
 import { useEffect, useState } from "react";
+
+const postKey = (p: ScheduledPost) => p.id;
 
 const withHash = (tag: string) => (tag.startsWith("#") ? tag : `#${tag}`);
 
@@ -92,15 +96,23 @@ export function SavedPostsDialog({
     }
   };
 
-  const remove = async (id: string) => {
-    try {
-      await trpc.toolResult.delete.mutate({ id });
-      setItems((xs) => xs.filter((x) => x.id !== id));
-      onChanged?.();
-      toast("Innlegget er slettet");
-    } catch {
-      toast.error("Kunne ikke slette innlegget");
-    }
+  // Sletting med «Angre». Lukkes dialogen mens angrevinduet står, utføres
+  // slettingen ved unmount — onChanged kommer etter at den faktisk er gjort.
+  const scheduleDelete = useUndoableDelete();
+  const remove = (post: ScheduledPost) => {
+    const position = positionOf(items, post.id, postKey);
+    scheduleDelete({
+      key: post.id,
+      message: "Innlegget er slettet",
+      errorMessage: "Kunne ikke slette innlegget",
+      hide: () => {
+        setItems((xs) => xs.filter((x) => x.id !== post.id));
+        setExpandedId((cur) => (cur === post.id ? null : cur));
+      },
+      restore: () => setItems((xs) => reinsert(xs, post, position, postKey)),
+      commit: (api) => api.toolResult.delete.mutate({ id: post.id }),
+      onCommitted: () => onChanged?.(),
+    });
   };
 
   return (
@@ -115,7 +127,9 @@ export function SavedPostsDialog({
           <DialogTitle>Lagrede innlegg</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-3">
+        {/* min-w-0: DialogContent er et grid, og uten dette presset de lange
+            (avkortede) titlene innholdet ut til 1700 px bredde. */}
+        <div className="min-w-0 space-y-3">
           {loading ? (
             <div className="space-y-3">
               <Skeleton className="h-20 w-full" />
@@ -134,7 +148,10 @@ export function SavedPostsDialog({
               const isOpen = expandedId === post.id;
               const meta = channelMeta(r?.channel);
               return (
-                <div key={post.id} className="rounded-lg border bg-card p-4">
+                <div
+                  key={post.id}
+                  className="min-w-0 rounded-lg border bg-card p-4"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -164,6 +181,7 @@ export function SavedPostsDialog({
                       <Button
                         variant="ghost"
                         size="icon"
+                        aria-label="Kopier innlegget"
                         onClick={() => copy(post)}
                       >
                         <Icon name="copy" className="size-4" />
@@ -171,7 +189,8 @@ export function SavedPostsDialog({
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => remove(post.id)}
+                        aria-label="Slett innlegget"
+                        onClick={() => remove(post)}
                       >
                         <Icon name="trash" className="size-4" />
                       </Button>

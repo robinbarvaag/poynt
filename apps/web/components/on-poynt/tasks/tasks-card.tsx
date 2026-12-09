@@ -1,6 +1,8 @@
 "use client";
 
 import { trpc } from "@/lib/on-poynt/trpc";
+import { positionOf, reinsert } from "@/lib/on-poynt/undoable-delete";
+import { useUndoableDelete } from "@/lib/on-poynt/use-undoable-delete";
 import {
   Accordion,
   AccordionContent,
@@ -30,6 +32,24 @@ interface Task {
   category: string | null;
   source: string;
   done: boolean;
+  createdAt: Date | string;
+}
+
+const taskKey = (t: Task) => t.id;
+
+/**
+ * Oppgaver du har lagt inn selv ligger øverst, nyeste først; resten beholder
+ * rekkefølgen fra verktøyet som laget dem. Samme regel ved innlegging og etter
+ * omlasting — før hoppet en ny oppgave fra toppen til midt i lista.
+ */
+function orderTasks(tasks: Task[]): Task[] {
+  const manual = tasks
+    .filter((t) => t.source === "manual")
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  return [...manual, ...tasks.filter((t) => t.source !== "manual")];
 }
 
 /**
@@ -37,18 +57,32 @@ interface Task {
  * kommer enten fra verktøyene (f.eks. markedsplanen) eller legges til manuelt
  * her. Limet som binder verktøyene sammen.
  */
-export function TasksCard() {
+interface TasksCardProps {
+  /** Markedsplanen er påskrudd — den er kilden til de fleste oppgavene. */
+  hasMarketingPlan?: boolean;
+  /** Årshjulet er påskrudd — neste steg når alle oppgavene er gjort. */
+  hasYearWheel?: boolean;
+}
+
+/** Hvor mange åpne oppgaver som vises før «Vis flere». */
+const VISIBLE_TASKS = 5;
+
+export function TasksCard({
+  hasMarketingPlan = true,
+  hasYearWheel = true,
+}: TasksCardProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState("");
   const [adding, setAdding] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     let active = true;
     (async () => {
       try {
         const rows = await trpc.task.list.query({ status: "all" });
-        if (active) setTasks(rows);
+        if (active) setTasks(orderTasks(rows));
       } catch {
         if (active) toast.error("Kunne ikke hente oppgavene.");
       } finally {
@@ -61,6 +95,10 @@ export function TasksCard() {
   }, []);
 
   const open = tasks.filter((t) => !t.done);
+  // En markedsplan gir fort 15 oppgaver. Vis de første — resten er ett klikk
+  // unna — så dashbordet ikke drukner i en lang liste.
+  const visibleOpen = showAll ? open : open.slice(0, VISIBLE_TASKS);
+  const hiddenCount = open.length - visibleOpen.length;
   const done = tasks.filter((t) => t.done);
   const total = tasks.length;
   const doneCount = done.length;
@@ -80,15 +118,19 @@ export function TasksCard() {
     }
   };
 
-  const remove = async (id: string) => {
-    const prev = tasks;
-    setTasks((xs) => xs.filter((t) => t.id !== id));
-    try {
-      await trpc.task.remove.mutate({ id });
-    } catch {
-      setTasks(prev);
-      toast.error("Kunne ikke slette oppgaven.");
-    }
+  // Sletting med «Angre» — oppgaven forsvinner med en gang, men slettes
+  // først når toasten går ut (eller kortet forsvinner).
+  const scheduleDelete = useUndoableDelete();
+  const remove = (task: Task) => {
+    const position = positionOf(tasks, task.id, taskKey);
+    scheduleDelete({
+      key: task.id,
+      message: "Oppgaven er slettet",
+      errorMessage: "Kunne ikke slette oppgaven.",
+      hide: () => setTasks((xs) => xs.filter((t) => t.id !== task.id)),
+      restore: () => setTasks((xs) => reinsert(xs, task, position, taskKey)),
+      commit: (api) => api.task.remove.mutate({ id: task.id }),
+    });
   };
 
   const add = async () => {
@@ -97,7 +139,7 @@ export function TasksCard() {
     setAdding(true);
     try {
       const created = await trpc.task.add.mutate({ title: value });
-      if (created) setTasks((xs) => [created, ...xs]);
+      if (created) setTasks((xs) => orderTasks([created, ...xs]));
       setTitle("");
     } catch {
       toast.error("Kunne ikke legge til oppgaven.");
@@ -135,9 +177,9 @@ export function TasksCard() {
       </div>
       <button
         type="button"
-        onClick={() => remove(task.id)}
+        onClick={() => remove(task)}
         aria-label="Slett oppgaven"
-        className="mt-0.5 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
+        className="mt-0.5 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
       >
         <Icon name="x" className="size-4" />
       </button>
@@ -180,12 +222,31 @@ export function TasksCard() {
         ) : (
           <>
             {open.length > 0 ? (
-              <ul className="space-y-2.5">{open.map(renderTask)}</ul>
+              <>
+                <ul className="space-y-2.5">{visibleOpen.map(renderTask)}</ul>
+                {open.length > VISIBLE_TASKS && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="-ml-2 gap-1.5 text-muted-foreground"
+                    aria-expanded={showAll}
+                    onClick={() => setShowAll((v) => !v)}
+                  >
+                    <Icon
+                      name="chevron-down"
+                      className={cn("size-4", showAll && "rotate-180")}
+                    />
+                    {showAll ? "Vis færre" : `Vis ${hiddenCount} til`}
+                  </Button>
+                )}
+              </>
             ) : (
               total === 0 && (
                 <Text variant="muted" customStyles="text-sm">
-                  Ingen oppgaver enda. Lag en markedsplan, eller legg til en
-                  oppgave under.
+                  {hasMarketingPlan
+                    ? "Ingen oppgaver ennå. Lag en markedsplan, eller legg til en oppgave under."
+                    : "Ingen oppgaver ennå. Legg til den første under."}
                 </Text>
               )
             )}
@@ -199,15 +260,20 @@ export function TasksCard() {
                 <p className="font-medium text-sm">
                   Alt er gjort — bra jobba! 🎉
                 </p>
-                <p className="mt-1 text-muted-foreground text-sm">
-                  Klar for neste steg? Planlegg innholdet for året i årshjulet.
-                </p>
-                <Button asChild size="sm" className="mt-3 gap-2">
-                  <Link href="/on-poynt/verktoy/arsplanlegger">
-                    <Icon name="calendar-days" className="size-4" />
-                    Til årshjulet
-                  </Link>
-                </Button>
+                {hasYearWheel && (
+                  <>
+                    <p className="mt-1 text-muted-foreground text-sm">
+                      Klar for neste steg? Planlegg innholdet for året i
+                      årshjulet.
+                    </p>
+                    <Button asChild size="sm" className="mt-3 gap-2">
+                      <Link href="/on-poynt/verktoy/arsplanlegger">
+                        <Icon name="calendar-days" className="size-4" />
+                        Til årshjulet
+                      </Link>
+                    </Button>
+                  </>
+                )}
               </div>
             )}
 

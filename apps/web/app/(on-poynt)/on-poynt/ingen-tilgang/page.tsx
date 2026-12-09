@@ -37,7 +37,7 @@ export default async function IngenTilgangPage() {
           <CardTitle>Medlemskap kreves</CardTitle>
           <CardDescription>
             Du er logget inn som {session.user.email}, men kontoen har ikke et
-            aktivt medlemskap enda.
+            aktivt medlemskap ennå.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -57,3 +57,6 @@ export default async function IngenTilgangPage() {
     </div>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

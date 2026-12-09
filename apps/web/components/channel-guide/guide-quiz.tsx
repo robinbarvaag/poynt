@@ -52,6 +52,13 @@ interface GuideQuizProps {
   industries: Industry[];
   initialIndustryId: string | null;
   initialTargetAudience: "b2b" | "b2c" | "both" | null;
+  /**
+   * Resten av svarene (fra bedriftsprofilen og forrige kjøring), så «Juster
+   * forutsetninger» åpner quizen med alt utfylt — før kom bare 2 av 5 svar med.
+   */
+  initialValues?: Partial<ChannelGuideRequest>;
+  /** Vises som «Avbryt» på første steg — tilbake dit brukeren kom fra. */
+  onCancel?: () => void;
 }
 
 const TOTAL_STEPS = 6;
@@ -89,6 +96,8 @@ export function GuideQuiz({
   industries,
   initialIndustryId,
   initialTargetAudience,
+  initialValues,
+  onCancel,
 }: GuideQuizProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -98,11 +107,11 @@ export function GuideQuiz({
     defaultValues: {
       industryId: initialIndustryId ?? "",
       targetAudience: initialTargetAudience ?? undefined,
-      mainGoal: undefined,
-      weeklyTime: undefined,
-      strengths: undefined,
-      previousChannels: [],
-      previousExperience: "",
+      mainGoal: initialValues?.mainGoal,
+      weeklyTime: initialValues?.weeklyTime,
+      strengths: initialValues?.strengths,
+      previousChannels: initialValues?.previousChannels ?? [],
+      previousExperience: initialValues?.previousExperience ?? "",
     },
     mode: "onChange",
   });
@@ -525,16 +534,22 @@ export function GuideQuiz({
         </StepContainer>
 
         <div className="flex items-center justify-between pt-4">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={goBack}
-            disabled={currentStep === 0}
-            className={cn(currentStep === 0 && "invisible")}
-          >
-            <Icon name="arrow-left" className="size-4 mr-2" />
-            Tilbake
-          </Button>
+          {currentStep === 0 && onCancel ? (
+            <Button type="button" variant="ghost" onClick={onCancel}>
+              Avbryt
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={goBack}
+              disabled={currentStep === 0}
+              className={cn(currentStep === 0 && "invisible")}
+            >
+              <Icon name="arrow-left" className="size-4 mr-2" />
+              Tilbake
+            </Button>
+          )}
 
           {currentStep < TOTAL_STEPS - 1 ? (
             <Button

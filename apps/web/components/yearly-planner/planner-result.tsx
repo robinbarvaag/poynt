@@ -7,9 +7,11 @@ import {
   parseISODate,
 } from "@/lib/on-poynt/scheduled-posts";
 import { trpc } from "@/lib/on-poynt/trpc";
-import type {
-  GeneratePostRequest,
-  YearlyPlanStream,
+import {
+  type GeneratePostRequest,
+  type YearlyPlanStream,
+  planMonthYear,
+  planPeriodLabel,
 } from "@poynt/on-poynt-validators";
 import {
   Button,
@@ -87,7 +89,7 @@ const YEAR_TOUR_STEPS: DriveStep[] = [
     popover: {
       title: "Årshjulet ditt",
       description:
-        "Hele året på ett sted — 12 måneder med innhold tilpasset bransjen og sesongene dine.",
+        "Resten av året på ett sted — innhold tilpasset bransjen og sesongene dine.",
       side: "bottom",
       align: "start",
     },
@@ -137,10 +139,15 @@ export function PlannerResult({
   // Lander på inneværende måned hvis den finnes i planen (et lagret årshjul har
   // alle månedene; et nytt starter uansett på inneværende måned). Ellers første.
   const [monthIndex, setMonthIndex] = useState(() => {
-    const currentMonthNum = new Date().getMonth() + 1;
-    const idx = (plan?.months ?? []).findIndex(
-      (m) => m?.month === currentMonthNum
-    );
+    const now = new Date();
+    const currentMonthNum = now.getMonth() + 1;
+    const idx = (plan?.months ?? [])
+      .filter((m) => Boolean(m?.monthName))
+      .findIndex(
+        (m) =>
+          m?.month === currentMonthNum &&
+          planMonthYear(m, plan) === now.getFullYear()
+      );
     return idx >= 0 ? idx : 0;
   });
   const [messageTick, setMessageTick] = useState(0);
@@ -209,16 +216,30 @@ export function PlannerResult({
     Boolean(m?.monthName)
   );
 
-  // Antall planlagte innlegg per måned-nummer — til heatmap-et på hjulet.
+  // Antall planlagte innlegg per år+måned — til heatmap-et på hjulet. Året er
+  // med fordi planen ruller over årsskiftet (november i år ≠ november i fjor).
   const countByMonth = useMemo(() => {
-    const map = new Map<number, number>();
+    const map = new Map<string, number>();
     for (const post of scheduled) {
       const p = parseISODate(post.result?.scheduledDate ?? null);
       if (!p) continue;
-      map.set(p.month, (map.get(p.month) ?? 0) + 1);
+      const key = `${p.year}-${p.month}`;
+      map.set(key, (map.get(key) ?? 0) + 1);
     }
     return map;
   }, [scheduled]);
+
+  const period = planPeriodLabel(plan);
+  // Kort årstall til midten av hjulet: «2026» eller «2026–27».
+  const wheelYears = (() => {
+    const first = months[0];
+    const last = months[months.length - 1];
+    if (!first || !last) return plan?.year ? String(plan.year) : "";
+    const a = planMonthYear(first, plan);
+    const b = planMonthYear(last, plan);
+    return a === b ? String(a) : `${a}–${String(b).slice(2)}`;
+  })();
+  const hasGaps = months.length < 12;
 
   if (!plan && !isStreaming) return null;
 
@@ -236,9 +257,7 @@ export function PlannerResult({
           <div className="inline-flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <Icon name="calendar-days" className="size-8" />
           </div>
-          <Heading size="h2">
-            Ditt årshjul{plan?.year ? ` ${plan.year}` : ""}
-          </Heading>
+          <Heading size="h2">Ditt årshjul{period ? ` ${period}` : ""}</Heading>
           {plan?.summary ? (
             <Text>{plan.summary}</Text>
           ) : (
@@ -304,10 +323,10 @@ export function PlannerResult({
           className="relative mx-auto aspect-square w-full max-w-3xl"
         >
           {/* Center */}
-          <div className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 z-10 flex size-32 transform items-center justify-center rounded-full bg-primary/10">
+          <div className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 z-10 flex size-24 transform items-center justify-center rounded-full bg-primary/10 sm:size-32">
             <div className="text-center">
-              <span className="font-bold text-3xl text-primary">
-                {plan?.year}
+              <span className="font-bold text-primary text-xl sm:text-2xl">
+                {wheelYears}
               </span>
               <p className="text-xs text-muted-foreground">Årshjul</p>
             </div>
@@ -346,8 +365,8 @@ export function PlannerResult({
                   style={{ left: `${x}%`, top: `${y}%` }}
                   title="Ikke planlagt"
                 >
-                  <div className="flex size-20 flex-col items-center justify-center rounded-full border-2 border-border border-dashed bg-muted/30 text-muted-foreground sm:size-24">
-                    <span className="font-bold text-lg sm:text-xl">
+                  <div className="flex size-14 flex-col items-center justify-center rounded-full border-2 border-border border-dashed bg-muted/30 text-muted-foreground sm:size-20 md:size-24">
+                    <span className="font-bold text-sm sm:text-xl">
                       {label}
                     </span>
                   </div>
@@ -355,7 +374,10 @@ export function PlannerResult({
               );
             }
 
-            const count = countByMonth.get(monthNumber) ?? 0;
+            const count =
+              countByMonth.get(
+                `${planMonthYear(month, plan)}-${monthNumber}`
+              ) ?? 0;
             const heat =
               count === 0
                 ? "border-border bg-muted"
@@ -381,19 +403,19 @@ export function PlannerResult({
               >
                 <div
                   className={cn(
-                    "relative flex size-20 flex-col items-center justify-center rounded-full border-2 text-foreground transition-[transform,border-color,box-shadow,background-color] duration-300 motion-safe:hover:scale-105 hover:border-primary hover:shadow-lg sm:size-24",
+                    "relative flex size-14 flex-col items-center justify-center rounded-full border-2 text-foreground transition-[transform,border-color,box-shadow,background-color] duration-300 motion-safe:hover:scale-105 hover:border-primary hover:shadow-lg sm:size-20 md:size-24",
                     monthIndex === planIndex
                       ? "border-primary bg-primary/15 text-primary ring-2 ring-primary/30"
                       : heat
                   )}
                 >
                   {count > 0 && (
-                    <span className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground text-xs shadow ring-2 ring-background">
+                    <span className="-top-1 -right-1 sm:top-1 sm:right-1 absolute flex size-5 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground text-xs shadow ring-2 ring-background">
                       {count}
                     </span>
                   )}
-                  <span className="font-bold text-lg sm:text-xl">{label}</span>
-                  <span className="line-clamp-1 max-w-16 px-1 text-center text-muted-foreground text-xs">
+                  <span className="font-bold text-sm sm:text-xl">{label}</span>
+                  <span className="line-clamp-1 hidden max-w-16 px-1 text-center text-muted-foreground text-xs sm:block">
                     {(month.theme ?? "").split(" ").slice(0, 2).join(" ")}
                   </span>
                 </div>
@@ -405,8 +427,8 @@ export function PlannerResult({
       {months.length > 0 && view === "wheel" && (
         <p className="text-center text-muted-foreground text-xs">
           Tallet viser hvor mange innlegg du har planlagt den måneden. Trykk en
-          måned for å åpne den i kalenderen. Grå, stiplede måneder er passert og
-          ikke planlagt.
+          måned for å åpne den i kalenderen.
+          {hasGaps && " Grå, stiplede måneder er ikke med i dette årshjulet."}
         </p>
       )}
 

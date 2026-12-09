@@ -8,8 +8,10 @@ import {
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
+  Label,
+  Switch,
 } from "@poynt/ui";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useId, useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ESTIMATE, EXACT, HATCH_ID } from "./chart-tokens";
 import { kortDag } from "./format";
@@ -103,6 +105,27 @@ export function axisCap(
   return { cap, ticks };
 }
 
+/**
+ * Tar de store innkjøpene ut av grafen.
+ *
+ * Kappingen i `axisCap` holder skalaen, men to søyler på 303 og 60 i en graf
+ * der resten er 1–20 dominerer likevel bildet. Uten dem er det bevegelsen som
+ * synes. «Store» er det samme som kappingen ville skåret av — innkjøp over
+ * taket — så de to reglene aldri er uenige. Hyllesalget samme dag beholdes.
+ */
+export function withoutBulk(points: DailyPoint[]): {
+  points: DailyPoint[];
+  hidden: DailyPoint[];
+} {
+  const axis = axisCap(points);
+  if (!axis) return { points, hidden: [] };
+  const hidden = points.filter((p) => p.soldIn > axis.cap);
+  return {
+    points: points.map((p) => (p.soldIn > axis.cap ? { ...p, soldIn: 0 } : p)),
+    hidden,
+  };
+}
+
 interface ChartRow extends DailyPoint {
   label: string;
   /** Det ekte innkjøpstallet når søyla er kappet. */
@@ -169,6 +192,9 @@ export function SalesChart({
   points: DailyPoint[];
   emptyText?: string;
 }) {
+  const [showBulk, setShowBulk] = useState(false);
+  const switchId = useId();
+
   if (points.length === 0) {
     return (
       <p className="text-muted-foreground py-10 text-center text-sm">
@@ -178,8 +204,10 @@ export function SalesChart({
     );
   }
 
-  const axis = axisCap(points);
-  const data: ChartRow[] = points.map((point) => ({
+  const bulk = withoutBulk(points);
+  const shown = showBulk ? points : bulk.points;
+  const axis = axisCap(shown);
+  const data: ChartRow[] = shown.map((point) => ({
     ...point,
     soldIn: axis ? Math.min(point.soldIn, axis.cap) : point.soldIn,
     soldInActual: point.soldIn,
@@ -231,11 +259,31 @@ export function SalesChart({
           />
         </BarChart>
       </ChartContainer>
-      {axis && (
-        <p className="text-muted-foreground text-sm">
-          De store innkjøpene er kappet så den daglige bevegelsen synes — tallet
-          over søyla er hele innkjøpet.
-        </p>
+      {bulk.hidden.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted-foreground text-sm">
+            {showBulk
+              ? "De store innkjøpene er kappet så den daglige bevegelsen synes — tallet over søyla er hele innkjøpet."
+              : `Skjult: ${bulk.hidden
+                  .map(
+                    (p) =>
+                      `${p.soldIn.toLocaleString("nb-NO")} bøker ${kortDag(p.date)}`
+                  )
+                  .join(
+                    ", "
+                  )} — de store innkjøpene, så den daglige bevegelsen synes.`}
+          </p>
+          <div className="flex items-center gap-2">
+            <Switch
+              id={switchId}
+              checked={showBulk}
+              onCheckedChange={setShowBulk}
+            />
+            <Label htmlFor={switchId} className="text-sm">
+              Vis store innkjøp
+            </Label>
+          </div>
+        </div>
       )}
     </div>
   );

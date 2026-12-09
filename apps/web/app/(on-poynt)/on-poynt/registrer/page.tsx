@@ -5,3 +5,6 @@ import { redirect } from "next/navigation";
 export default function RegistrerPage() {
   redirect("/bli-medlem");
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

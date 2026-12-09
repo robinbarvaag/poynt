@@ -19,6 +19,9 @@ export * from "./feedback";
 // Kursfremdrift (fullførte leksjoner) per medlem
 export * from "./course-progress";
 
+// Sosiale medier: koblede kontoer + innlegg hentet fra dem — se docs/SOSIALE-MEDIER.md
+export * from "./social";
+
 // Membership applications (søk → godkjenn)
 export * from "./membership-application";
 

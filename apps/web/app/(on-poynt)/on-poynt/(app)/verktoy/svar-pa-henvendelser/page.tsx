@@ -36,3 +36,6 @@ export default async function InquiryReplyPage() {
     </TierGate>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

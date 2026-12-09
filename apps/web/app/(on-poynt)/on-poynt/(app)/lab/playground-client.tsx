@@ -15,6 +15,7 @@ import {
   CardTitle,
   Checkbox,
   Label,
+  PageHeader,
   PageShell,
   Textarea,
 } from "@poynt/ui";
@@ -183,14 +184,10 @@ export function PlaygroundClient({ tools, models }: Props) {
 
   return (
     <PageShell>
-      <header className="space-y-1">
-        <h1 className="font-heading font-semibold text-2xl">Modell-lab</h1>
-        <p className="text-muted-foreground text-sm">
-          Tweak system-prompten og dummy-data, kjør mot flere modeller, og
-          sammenlign output, latency og token-kostnad side om side. Intern,
-          admin-gated. Påvirker ikke produksjon.
-        </p>
-      </header>
+      <PageHeader
+        title="Modell-lab"
+        description="Tweak system-prompten og dummy-data, kjør mot flere modeller, og sammenlign output, latency og token-kostnad side om side. Intern, admin-gated. Påvirker ikke produksjon."
+      />
 
       {/* Verktøy-velger */}
       <div className="flex flex-wrap items-center gap-2">

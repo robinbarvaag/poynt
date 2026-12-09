@@ -34,7 +34,7 @@ export function OptionCard({
     <Card
       asChild
       className={cn(
-        "w-full text-left transition-[border-color,background-color,box-shadow] duration-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+        "w-full rounded-2xl py-0 text-left transition-[border-color,background-color,box-shadow] duration-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
         isSelected
           ? "ring-2 ring-primary bg-primary/5 border-primary"
           : "hover:border-primary/50",
@@ -50,17 +50,17 @@ export function OptionCard({
           onClick();
         }}
       >
-        <CardContent className="flex items-center gap-3 p-4">
+        <CardContent className="flex items-center gap-3 px-3 py-2.5">
           {icon && (
             <div
               className={cn(
-                "size-10 rounded-lg flex items-center justify-center shrink-0",
+                "size-8 rounded-lg flex items-center justify-center shrink-0",
                 isSelected
                   ? "bg-primary/10 text-primary"
                   : "bg-muted text-muted-foreground"
               )}
             >
-              <Icon name={icon} className="size-5" />
+              <Icon name={icon} className="size-4" />
             </div>
           )}
 

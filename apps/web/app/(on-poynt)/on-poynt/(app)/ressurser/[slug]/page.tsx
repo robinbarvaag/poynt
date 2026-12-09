@@ -218,3 +218,6 @@ export default async function GuidePage({ params }: GuidePageProps) {
     </div>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

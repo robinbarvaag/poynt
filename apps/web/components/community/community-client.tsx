@@ -367,27 +367,34 @@ export function CommunityClient({ currentUser }: { currentUser: CurrentUser }) {
             <Icon name="users" className="size-4 text-primary" />
             Fellesskap
           </span>
-          <span className="flex items-center gap-0.5">
+          {/* Synlige etiketter i stedet for bare ikoner: blyant betød «ny
+              melding» og pluss «ny kanal», som var lett å blande. Blyant er nå
+              forbeholdt redigering. Admin får to knapper, så teksten kortes ned. */}
+          <span className="flex items-center gap-1">
             <Button
               type="button"
-              size="icon"
+              size="sm"
               variant="ghost"
+              className="gap-1.5 px-2.5"
               aria-label="Ny melding"
-              title="Ny melding"
+              title="Ny melding til et medlem eller en gruppe"
               onClick={() => setNewOpen(true)}
             >
-              <Icon name="pencil" className="size-4" />
+              <Icon name="plus" className="size-4" />
+              {isAdmin ? "Melding" : "Ny melding"}
             </Button>
             {isAdmin && (
               <Button
                 type="button"
-                size="icon"
+                size="sm"
                 variant="ghost"
+                className="gap-1.5 px-2.5"
                 aria-label="Ny kanal"
-                title="Ny kanal"
+                title="Ny kanal for alle medlemmer"
                 onClick={() => setCreateOpen(true)}
               >
                 <Icon name="plus" className="size-4" />
+                Kanal
               </Button>
             )}
           </span>
@@ -442,6 +449,9 @@ export function CommunityClient({ currentUser }: { currentUser: CurrentUser }) {
 
       <ListDetailDetail
         className="bg-background"
+        // Tilbake-pila i headeren er den ene veien ut på mobil — Sheetets
+        // «Lukk»-kryss gjorde det samme og ble en forvirrende dobbeltgjenger.
+        hideClose
         empty={
           <ListDetailEmpty>
             <Icon
@@ -469,6 +479,27 @@ export function CommunityClient({ currentUser }: { currentUser: CurrentUser }) {
             <FeedView currentUser={currentUser} memberNames={memberNames} />
           </>
         ) : null}
+        {/* Valgt, men ikke (ennå) i lista — f.eks. dyplenke mens samtalene
+            lastes, eller en samtale man har forlatt. Headeren må likevel stå,
+            ellers finnes ingen vei tilbake på mobil (Lukk-krysset er skjult). */}
+        {!isFeedSelected && !selected && (
+          <>
+            <ListDetailDetailHeader>
+              <span className="truncate font-semibold text-sm">
+                {conversationsQuery.isLoading || feedQuery.isLoading
+                  ? "Laster samtalen …"
+                  : "Fant ikke samtalen"}
+              </span>
+            </ListDetailDetailHeader>
+            {!conversationsQuery.isLoading && !feedQuery.isLoading && (
+              <ListDetailEmpty>
+                <p className="text-sm">
+                  Samtalen finnes ikke lenger, eller du er ikke med i den.
+                </p>
+              </ListDetailEmpty>
+            )}
+          </>
+        )}
         {!isFeedSelected && selected && (
           <>
             <ListDetailDetailHeader>
@@ -818,6 +849,13 @@ function MessageRow({
               }}
               rows={2}
               className="resize-none"
+              // Fokus rett i feltet, og rull det fram: etter et svar i tråden
+              // kunne redigeringsfeltet havne skjult bak samtale-toppen, så
+              // bare «Avbryt / Lagre» var synlige.
+              autoFocus
+              onFocus={(e) =>
+                e.currentTarget.scrollIntoView({ block: "center" })
+              }
             />
             <div className={cn("flex gap-2", isMe && "justify-end")}>
               <Button
@@ -884,11 +922,19 @@ function MessageRow({
                       {renderBody(m.body, memberNames, { onPrimary: isMe })}
                     </BubbleContent>
                   </Bubble>
-                  {/* Hover-verktøy: reaksjon + meny. */}
-                  <div className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/msg:opacity-100">
-                    <ReactionPicker onPick={(emoji) => onReact(m.id, emoji)} />
+                  {/* Verktøy: reaksjon + meny. Med mus vises de ved hover (og
+                      mens en meny er åpen). På berøringsskjerm finnes ingen
+                      hover, så der står «…»-knappen alltid synlig, og
+                      reaksjonene ligger inne i den menyen i stedet for som en
+                      egen knapp — mindre støy ved hver melding. */}
+                  <div className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/msg:opacity-100 has-data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100">
+                    <ReactionPicker
+                      className="[@media(hover:none)]:hidden"
+                      onPick={(emoji) => onReact(m.id, emoji)}
+                    />
                     <MessageActions
                       isMe={isMe}
+                      onReact={(emoji) => onReact(m.id, emoji)}
                       onReply={() => onReply(m)}
                       onEdit={() => {
                         setEditText(m.body ?? "");
@@ -989,15 +1035,18 @@ function MessageRow({
 }
 
 /**
- * Hover-meny på en melding: svar (alle), rediger/slett (egne).
+ * Meny på en melding: svar (alle), rediger/slett (egne). På berøringsskjerm
+ * (`hover: none`) er knappen alltid synlig og menyen har også reaksjonene.
  */
 function MessageActions({
   isMe,
+  onReact,
   onReply,
   onEdit,
   onDelete,
 }: {
   isMe: boolean;
+  onReact: (emoji: string) => void;
   onReply: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -1008,12 +1057,30 @@ function MessageActions({
         <button
           type="button"
           aria-label="Meldingshandlinger"
-          className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          title="Svar, reager eller rediger"
+          className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground [@media(hover:none)]:size-8 [@media(hover:none)]:bg-muted"
         >
           <Icon name="more-horizontal" className="size-4" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={isMe ? "end" : "start"} className="w-40">
+      <DropdownMenuContent
+        align={isMe ? "end" : "start"}
+        className="w-auto min-w-40"
+      >
+        {/* Reaksjoner — bare på berøringsskjerm; med mus har de egen knapp. */}
+        <div className="hidden gap-0.5 [@media(hover:none)]:flex">
+          {reactionEmojis.map((emoji) => (
+            <DropdownMenuItem
+              key={emoji}
+              onSelect={() => onReact(emoji)}
+              aria-label={`Reager med ${emoji}`}
+              className="cursor-pointer rounded-md p-2 text-base"
+            >
+              {emoji}
+            </DropdownMenuItem>
+          ))}
+        </div>
+        <DropdownMenuSeparator className="hidden [@media(hover:none)]:block" />
         <DropdownMenuItem onSelect={onReply}>
           <Icon name="message-square" className="size-4" />
           Svar
@@ -1039,14 +1106,23 @@ function MessageActions({
 /**
  * Liten «legg til reaksjon»-knapp som vises på hover, med et fast emoji-sett.
  */
-function ReactionPicker({ onPick }: { onPick: (emoji: string) => void }) {
+function ReactionPicker({
+  onPick,
+  className,
+}: {
+  onPick: (emoji: string) => void;
+  className?: string;
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
           aria-label="Legg til reaksjon"
-          className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          className={cn(
+            "flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground",
+            className
+          )}
         >
           <span className="text-base leading-none">😊</span>
         </button>

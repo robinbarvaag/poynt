@@ -56,11 +56,11 @@ function UpgradePrompt() {
         </div>
         <div className="space-y-2">
           <h2 className="text-2xl font-semibold tracking-tight">
-            AI-verktøy krev Community AI
+            AI-verktøyene krever Community AI
           </h2>
           <p className="text-muted-foreground">
-            Dette verktøyet er tilgjengeleg for Community AI-medlemmer.
-            Oppgrader abonnementet ditt for å få tilgang til alle AI-verktøya.
+            Dette verktøyet er tilgjengelig for Community AI-medlemmer.
+            Oppgrader abonnementet ditt for å få tilgang til alle AI-verktøyene.
           </p>
         </div>
         <div className="rounded-lg border bg-muted/50 p-4 text-sm text-left space-y-2">
@@ -68,11 +68,11 @@ function UpgradePrompt() {
           <ul className="space-y-1 text-muted-foreground">
             <li className="flex items-center gap-2">
               <Icon name="check" className="h-4 w-4 text-primary shrink-0" />
-              Kanalveileder — finn beste marknadskanalar
+              Kanalveileder — finn kanalene som passer deg
             </li>
             <li className="flex items-center gap-2">
               <Icon name="check" className="h-4 w-4 text-primary shrink-0" />
-              Markedsplan-generator
+              Markedsplan — en konkret plan du kan følge
             </li>
             <li className="flex items-center gap-2">
               <Icon name="check" className="h-4 w-4 text-primary shrink-0" />
@@ -80,11 +80,11 @@ function UpgradePrompt() {
             </li>
             <li className="flex items-center gap-2">
               <Icon name="check" className="h-4 w-4 text-primary shrink-0" />
-              Årshjul — innhaldskalender
+              Årshjul — innholdet ditt gjennom året
             </li>
             <li className="flex items-center gap-2">
               <Icon name="check" className="h-4 w-4 text-primary shrink-0" />
-              Podcast til innhald (Whisper AI)
+              Podcast til innhold
             </li>
           </ul>
         </div>
@@ -113,7 +113,7 @@ function CanceledBanner({ periodEnd }: { periodEnd: Date }) {
       />
       <span className="text-amber-800 dark:text-amber-200">
         Abonnementet ditt er kansellert og avsluttes{" "}
-        <strong>{formattedDate}</strong>. Du har framleis tilgang til då.{" "}
+        <strong>{formattedDate}</strong>. Du har fortsatt tilgang fram til da.{" "}
         <Link
           href="/on-poynt/innstillinger/medlemskap"
           className="underline underline-offset-2"
@@ -133,7 +133,8 @@ function PastDueBanner() {
         className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5"
       />
       <span className="text-red-800 dark:text-red-200">
-        Betalinga for abonnementet ditt har feila. Vi prøver på nytt automatisk.{" "}
+        Betalingen for abonnementet ditt gikk ikke gjennom. Vi prøver på nytt
+        automatisk.{" "}
         <Link
           href="/on-poynt/innstillinger/medlemskap"
           className="underline underline-offset-2"

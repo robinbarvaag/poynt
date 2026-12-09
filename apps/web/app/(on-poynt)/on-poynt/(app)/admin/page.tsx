@@ -1,5 +1,12 @@
 import { createServerCaller } from "@/lib/on-poynt/trpc-server";
-import { Card, CardContent, CardHeader, CardTitle, PageShell } from "@poynt/ui";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  PageHeader,
+  PageShell,
+} from "@poynt/ui";
 import { Icon, type IconName } from "@poynt/ui/icons";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -35,12 +42,7 @@ export default async function AdminHubPage() {
 
   return (
     <PageShell>
-      <header className="space-y-1">
-        <h1 className="font-heading font-semibold text-2xl">Admin</h1>
-        <p className="text-muted-foreground text-sm">
-          Interne verktøy for On Poynt.
-        </p>
-      </header>
+      <PageHeader title="Admin" description="Interne verktøy for On Poynt." />
 
       <div className="grid gap-4 sm:grid-cols-2">
         {ADMIN_TOOLS.map((t) => (
@@ -60,3 +62,6 @@ export default async function AdminHubPage() {
     </PageShell>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

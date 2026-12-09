@@ -27,6 +27,7 @@ import {
   CardTitle,
   Input,
   Label,
+  PageHeader,
   PageShell,
   Textarea,
   toast,
@@ -65,14 +66,6 @@ export function InquiryReplyClient({
     InquiryReplyStream
   >({
     action: inquiryReplyStreamAction,
-    toolId: "inquiry-reply",
-    title: "Svar på henvendelse",
-    buildResult: (data) => ({
-      detectedSentiment: data.detectedSentiment,
-      summary: data.summary,
-      variants: data.variants,
-      tips: data.tips,
-    }),
     onError: () => {
       setError("Kunne ikke generere svar. Prøv igjen.");
     },
@@ -100,15 +93,10 @@ export function InquiryReplyClient({
 
   return (
     <PageShell>
-      <header className="space-y-1">
-        <h1 className="font-heading font-semibold text-2xl">
-          Svar på henvendelser
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          Lim inn en anmeldelse, kundehenvendelse eller klage — få 2-3 ferdige
-          svar i bedriftens stemme, klare til å sende.
-        </p>
-      </header>
+      <PageHeader
+        title="Svar på henvendelser"
+        description="Lim inn en anmeldelse, kundehenvendelse eller klage — få 2-3 ferdige svar i bedriftens stemme, klare til å sende."
+      />
 
       <Card>
         <CardHeader>

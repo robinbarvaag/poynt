@@ -15,3 +15,6 @@ export default async function AdminFeedbackPage() {
 
   return <AdminFeedbackClient initial={items} />;
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

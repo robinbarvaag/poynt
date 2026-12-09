@@ -2,9 +2,13 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getSessionWithMembership } from "@/lib/membership";
-import { db, eq } from "@poynt/on-poynt-db";
-import { onPoyntWorkspaceMember } from "@poynt/on-poynt-db/schema";
-import type { YearlyPlan } from "@poynt/on-poynt-validators";
+import {
+  daysInMonth,
+  deriveDay,
+  weekSlots,
+} from "@/lib/on-poynt/scheduled-posts";
+import { getActiveWorkspaceId } from "@poynt/on-poynt-api/lib/active-workspace";
+import { type YearlyPlan, planMonthYear } from "@poynt/on-poynt-validators";
 import { headers } from "next/headers";
 
 /**
@@ -17,7 +21,14 @@ import { headers } from "next/headers";
  */
 
 const SECRET = process.env.BETTER_AUTH_SECRET ?? "dev-secret-change-me";
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+// Samme rekkefølge som resten av appen bruker for nettstedets adresse — uten
+// reservene pekte abonnementslenka på localhost der NEXT_PUBLIC_APP_URL manglet.
+const BASE_URL = (
+  process.env.NEXT_PUBLIC_APP_URL ||
+  process.env.NEXT_PUBLIC_URL ||
+  process.env.BETTER_AUTH_URL ||
+  "http://localhost:3000"
+).replace(/\/$/, "");
 
 export interface CalendarDate {
   year: number;
@@ -32,20 +43,11 @@ export interface FeedEvent {
   description: string;
 }
 
-/**
- * Uke (1-5) i en måned → en konkret dag. Klamret til 28 så vi aldri lager en
- * ugyldig dato (februar). Holder innleggene spredt utover måneden.
- */
-export function deriveDay(week: number): number {
-  const raw = (Math.max(1, week) - 1) * 7 + 2;
-  return Math.min(Math.max(raw, 1), 28);
-}
-
 /** Plukker dag-tallet ut av en norsk dato-streng, f.eks. «17. mai» → 17. */
-function parseKeyDateDay(date: string | undefined): number {
+function parseKeyDateDay(date: string | undefined, maxDay: number): number {
   const match = date?.match(/\d{1,2}/);
   const day = match ? Number.parseInt(match[0], 10) : 15;
-  return Math.min(Math.max(day, 1), 28);
+  return Math.min(Math.max(day, 1), maxDay);
 }
 
 /**
@@ -57,20 +59,28 @@ export function planToEvents(
   workspaceId: string,
   excludeIdeas?: Set<string>
 ): FeedEvent[] {
-  const year = plan.year || new Date().getFullYear();
   const events: FeedEvent[] = [];
 
   for (const month of plan.months ?? []) {
     const m = month.month;
     if (!m) continue;
+    // Året hører til måneden: årshjulet ruller 12 måneder over årsskiftet.
+    const year = planMonthYear(month, plan);
+    const maxDay = daysInMonth(year, m);
+    const posts = month.posts ?? [];
+    const slots = weekSlots(posts);
 
-    month.posts?.forEach((post, i) => {
+    posts.forEach((post, i) => {
       if (!post?.idea) return;
       // Hopp over forslag som allerede er gjort om til et planlagt innlegg.
       if (excludeIdeas?.has(post.idea.trim().toLowerCase())) return;
       events.push({
-        uid: `${workspaceId}-p-${m}-${post.week ?? 0}-${i}`,
-        date: { year, month: m, day: deriveDay(post.week ?? 1) },
+        uid: `${workspaceId}-p-${year}-${m}-${post.week ?? 0}-${i}`,
+        date: {
+          year,
+          month: m,
+          day: deriveDay(post.week ?? 1, slots[i], maxDay),
+        },
         summary: `${post.channel ? `${post.channel}: ` : ""}${post.idea}`,
         description: [post.type ? `Type: ${post.type}` : "", post.idea]
           .filter(Boolean)
@@ -81,8 +91,8 @@ export function planToEvents(
     month.keyDates?.forEach((kd, i) => {
       if (!kd?.event) return;
       events.push({
-        uid: `${workspaceId}-k-${m}-${i}`,
-        date: { year, month: m, day: parseKeyDateDay(kd.date) },
+        uid: `${workspaceId}-k-${year}-${m}-${i}`,
+        date: { year, month: m, day: parseKeyDateDay(kd.date, maxDay) },
         summary: `📌 ${kd.event}`,
         description: kd.contentIdea ?? "",
       });
@@ -252,13 +262,16 @@ export async function getCalendarFeedUrls(): Promise<CalendarFeedUrls | null> {
   const session = await getSessionWithMembership(req);
   if (!session) return null;
 
-  const membership = await db.query.onPoyntWorkspaceMember.findFirst({
-    where: eq(onPoyntWorkspaceMember.userId, session.user.id),
-  });
-  if (!membership) return null;
+  // Den AKTIVE bedriften — ikke «første medlemskap». Med flere bedrifter fikk
+  // man ellers kalenderen til feil bedrift (funnet 28.11.2026: Bygga AS fikk
+  // lenka til Poynt AS sitt årshjul).
+  const workspaceId = await getActiveWorkspaceId(session.user.id).catch(
+    () => null
+  );
+  if (!workspaceId) return null;
 
-  const sig = signWorkspace(membership.workspaceId);
-  const path = `/on-poynt/api/calendar/${membership.workspaceId}/${sig}`;
+  const sig = signWorkspace(workspaceId);
+  const path = `/on-poynt/api/calendar/${workspaceId}/${sig}`;
   const feedUrl = `${BASE_URL}${path}`;
   const webcalUrl = feedUrl.replace(/^https?:\/\//, "webcal://");
 

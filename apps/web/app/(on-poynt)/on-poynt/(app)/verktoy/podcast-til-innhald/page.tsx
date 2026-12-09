@@ -87,3 +87,6 @@ export default async function PodcastPage() {
     </TierGate>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

@@ -37,3 +37,6 @@ export default async function MyCompanyPage() {
 
   return <MyCompany workspace={workspace} />;
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

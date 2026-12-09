@@ -12,3 +12,6 @@ export default async function LabPage() {
 
   return <PlaygroundClient tools={tools} models={[...PLAYGROUND_MODELS]} />;
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

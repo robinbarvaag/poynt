@@ -147,7 +147,14 @@ export function WorkspaceMemberList({
             <Avatar>
               <AvatarImage src={member.user.image ?? undefined} />
               <AvatarFallback>
-                {member.user.name?.slice(0, 2).toUpperCase() ?? "??"}
+                {/* Forbokstav i for- og etternavn — samme som i brukermenyen. */}
+                {member.user.name
+                  ?.split(/\s+/)
+                  .filter(Boolean)
+                  .map((part) => part[0])
+                  .slice(0, 2)
+                  .join("")
+                  .toUpperCase() || "?"}
               </AvatarFallback>
             </Avatar>
 

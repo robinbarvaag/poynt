@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { axisCap } from "./sales-chart";
+import { axisCap, withoutBulk } from "./sales-chart";
 
 const day = (soldIn: number, sellThrough: number) => ({
   date: "2026-10-20",
@@ -30,5 +30,24 @@ describe("axisCap", () => {
 
   test("vanlig akse når ingenting stikker over", () => {
     expect(axisCap([day(4, 6), day(2, 3)])).toBeNull();
+  });
+});
+
+describe("withoutBulk", () => {
+  test("tar ut innkjøpene over taket, men beholder hyllesalget", () => {
+    const { points, hidden } = withoutBulk([
+      day(303, 2),
+      day(60, 0),
+      day(16, 0),
+      day(0, 23),
+    ]);
+    expect(hidden.map((p) => p.soldIn)).toEqual([303, 60]);
+    expect(points.map((p) => p.soldIn)).toEqual([0, 0, 16, 0]);
+    expect(points[0]?.sellThrough).toBe(2);
+    expect(axisCap(points)).toBeNull();
+  });
+
+  test("ingenting skjules når ingenting stikker over", () => {
+    expect(withoutBulk([day(4, 6), day(2, 3)]).hidden).toEqual([]);
   });
 });

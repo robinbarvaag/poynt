@@ -3,8 +3,11 @@
 import { DeclineForm } from "@/components/decline-generator/decline-form";
 import { DeclineResult } from "@/components/decline-generator/decline-result";
 import { trpc } from "@/lib/on-poynt/trpc";
-import type { DeclineRequest } from "@poynt/on-poynt-validators";
-import { PageShell, toast } from "@poynt/ui";
+import {
+  type DeclineRequest,
+  situationTypeLabels,
+} from "@poynt/on-poynt-validators";
+import { Card, CardContent, PageHeader, PageShell, toast } from "@poynt/ui";
 import { useState } from "react";
 
 interface SavedResult {
@@ -45,7 +48,10 @@ export function DeclineGeneratorClient({
         try {
           const saved = await trpc.toolResult.save.mutate({
             toolId: "decline-generator",
-            title: `Avslag: ${data.situationType}`,
+            // Uten valgt type finner AI-en den selv — da er det ingen etikett.
+            title: data.situationType
+              ? `Avslag: ${situationTypeLabels[data.situationType]}`
+              : "Avslag",
             inputs: data as Record<string, unknown>,
             result: { text: response.result },
           });
@@ -71,15 +77,17 @@ export function DeclineGeneratorClient({
 
   return (
     <PageShell>
-      <header className="space-y-1">
-        <h1 className="font-heading font-semibold text-2xl">Si nei med stil</h1>
-        <p className="text-muted-foreground text-sm">
-          Lim inn forespørselen, så får du tre høflige måter å takke nei på —
-          tilpasset situasjonen og klare til å sende.
-        </p>
-      </header>
+      <PageHeader
+        title="Si nei med stil"
+        description="Lim inn forespørselen, så får du tre høflige måter å takke nei på — tilpasset situasjonen og klare til å sende."
+      />
 
-      <DeclineForm onSubmit={handleSubmit} isLoading={isLoading} />
+      {/* Skjemaet bor i et kort — samme oppsett som «Svar på henvendelser». */}
+      <Card>
+        <CardContent>
+          <DeclineForm onSubmit={handleSubmit} isLoading={isLoading} />
+        </CardContent>
+      </Card>
 
       {result && (
         // Samme rolige resultat-inntoning som de andre AI-verktøyene

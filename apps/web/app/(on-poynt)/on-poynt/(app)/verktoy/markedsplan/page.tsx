@@ -75,3 +75,6 @@ export default async function MarketingPlanPage() {
     </TierGate>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

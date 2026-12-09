@@ -45,6 +45,8 @@ interface PlanFormProps {
   initialIndustry?: string | null;
   initialCompanySize?: CompanySize | null;
   initialTargetAudience?: string | null;
+  /** Tilbake til den lagrede planen uten å lage en ny. */
+  onCancel?: () => void;
 }
 
 const companySizeIcons: Record<string, IconName> = {
@@ -99,6 +101,7 @@ export function PlanForm({
   initialIndustry,
   initialCompanySize,
   initialTargetAudience,
+  onCancel,
 }: PlanFormProps) {
   // «Profil-først»: bransje, størrelse og målgruppe kommer fra bedriftsprofilen
   // og vises som prefylte chips. Mangler noe (eller vil brukeren endre), faller
@@ -231,8 +234,15 @@ export function PlanForm({
                   </Badge>
                 )}
                 {targetAudience?.trim() && (
-                  <Badge variant="muted" size="md">
-                    {targetAudience}
+                  // Lang målgruppetekst kortes ned — ellers sprengte den
+                  // skjemaet sideveis (3300 px på mobil).
+                  <Badge
+                    variant="muted"
+                    size="md"
+                    className="max-w-full sm:max-w-sm"
+                    title={targetAudience}
+                  >
+                    <span className="min-w-0 truncate">{targetAudience}</span>
                   </Badge>
                 )}
                 <Button
@@ -416,7 +426,17 @@ export function PlanForm({
           )}
         </div>
 
-        <div className="flex justify-end pt-2">
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          {onCancel && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onCancel}
+              disabled={isLoading}
+            >
+              Avbryt
+            </Button>
+          )}
           <Button
             type="button"
             onClick={handleGenerate}

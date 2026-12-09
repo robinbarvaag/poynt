@@ -307,3 +307,6 @@ export default async function LearningPage({ searchParams }: PageProps) {
     </div>
   );
 }
+
+// Per-bruker-side bak innlogging: navigasjonen får blokkere på serveren.
+export const instant = false;

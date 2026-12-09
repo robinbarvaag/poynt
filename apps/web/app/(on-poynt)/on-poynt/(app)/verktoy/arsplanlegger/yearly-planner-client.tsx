@@ -28,8 +28,8 @@ import { useState } from "react";
 const YEAR_STEPS: ToolIntroStep[] = [
   {
     icon: "calendar-days",
-    title: "12 måneder med innhold",
-    description: "En komplett innholdsplan for hele året, måned for måned.",
+    title: "12 måneder, måned for måned",
+    description: "En innholdsplan fra denne måneden og et år fram.",
   },
   {
     icon: "target",
@@ -80,6 +80,7 @@ interface YearlyPlannerClientProps {
   industries: Industry[];
   initialIndustry: string | null;
   initialAudience: AudienceType | null;
+  initialChannels: YearlyPlannerRequest["channels"];
   calendarFeed: CalendarFeed | null;
   business: BusinessIdentity;
 }
@@ -89,6 +90,7 @@ export function YearlyPlannerClient({
   industries,
   initialIndustry,
   initialAudience,
+  initialChannels,
   calendarFeed,
   business,
 }: YearlyPlannerClientProps) {
@@ -109,9 +111,6 @@ export function YearlyPlannerClient({
     YearlyPlanStream
   >({
     action: yearlyPlannerStreamAction,
-    toolId: "yearly-planner",
-    title: "Årshjul",
-    buildResult: (data) => ({ plan: data }),
     onError: () => {
       toast.error("Kunne ikke generere årshjul. Prøv igjen.");
       setView("intro");
@@ -124,10 +123,13 @@ export function YearlyPlannerClient({
     await generate(data);
   }
 
+  // «Lag nytt årshjul» åpner skjemaet, men det gamle årshjulet beholdes til et
+  // nytt faktisk lages — så «Avbryt» kan gå tilbake til det.
   function handleReset() {
-    setShownSavedPlan(null);
     setView("form");
   }
+
+  const hasPlan = Boolean(shownSavedPlan ?? result);
 
   function startForm() {
     setView("form");
@@ -161,9 +163,9 @@ export function YearlyPlannerClient({
             <ToolIntro
               icon="calendar-days"
               title="Lag årshjulet ditt"
-              description="Få en komplett innholdsplan for hele året, tilpasset bransjen din og sesongene. Velg kanaler og frekvens, så setter vi sammen 12 måneder med innhold."
+              description="Få en innholdsplan for de neste 12 månedene, tilpasset bransjen din og sesongene. Velg kanaler og frekvens, så setter vi den sammen måned for måned."
               steps={YEAR_STEPS}
-              footnote="Ca. 3 minutter • 12 måneder med innhold"
+              footnote="Ca. 2 minutter • 12 måneder fra denne måneden"
             >
               <ToolReadiness
                 fields={readinessFields}
@@ -214,6 +216,8 @@ export function YearlyPlannerClient({
               industries={industries}
               initialIndustry={initialIndustry}
               initialAudience={initialAudience}
+              initialChannels={initialChannels}
+              onCancel={hasPlan ? () => setView("result") : undefined}
             />
           </motion.div>
         )}

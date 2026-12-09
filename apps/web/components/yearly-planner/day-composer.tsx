@@ -37,6 +37,8 @@ interface DayComposerProps {
   onCreateAI: (post: GeneratePostRequest, isoDate: string) => void;
   /** Kalles når et manuelt innlegg er lagret. */
   onSaved: () => void;
+  /** Kanalene årshjulet bruker, mest brukt først — den første er standard. */
+  channels?: ChannelKey[];
 }
 
 type Mode = "choice" | "ai" | "manual";
@@ -67,10 +69,18 @@ export function DayComposer({
   onClose,
   onCreateAI,
   onSaved,
+  channels = [],
 }: DayComposerProps) {
+  // Planens kanaler først i lista, så resten.
+  const channelOptions = [
+    ...channels,
+    ...SELECTABLE_CHANNELS.filter((c) => !channels.includes(c)),
+  ];
   const [open, setOpen] = useState(true);
   const [mode, setMode] = useState<Mode>("choice");
-  const [channel, setChannel] = useState<ChannelKey>("linkedin");
+  const [channel, setChannel] = useState<ChannelKey>(
+    channelOptions[0] ?? "linkedin"
+  );
   const [idea, setIdea] = useState("");
   const [caption, setCaption] = useState("");
   const [hashtags, setHashtags] = useState("");
@@ -140,7 +150,7 @@ export function DayComposer({
           <SelectValue placeholder="Velg kanal" />
         </SelectTrigger>
         <SelectContent>
-          {SELECTABLE_CHANNELS.map((key) => (
+          {channelOptions.map((key) => (
             <SelectItem key={key} value={key}>
               {CHANNEL_META[key].label}
             </SelectItem>

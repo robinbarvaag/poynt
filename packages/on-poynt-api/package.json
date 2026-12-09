@@ -55,6 +55,26 @@
     "./lib/playground": {
       "types": "./lib/playground.ts",
       "default": "./lib/playground.ts"
+    },
+    "./lib/social": {
+      "types": "./lib/social/index.ts",
+      "default": "./lib/social/index.ts"
+    },
+    "./lib/social/post-stats": {
+      "types": "./lib/social/post-stats.ts",
+      "default": "./lib/social/post-stats.ts"
+    },
+    "./lib/social/instagram": {
+      "types": "./lib/social/instagram.ts",
+      "default": "./lib/social/instagram.ts"
+    },
+    "./lib/social/token-crypto": {
+      "types": "./lib/social/token-crypto.ts",
+      "default": "./lib/social/token-crypto.ts"
+    },
+    "./lib/active-workspace": {
+      "types": "./lib/active-workspace.ts",
+      "default": "./lib/active-workspace.ts"
     }
   },
   "scripts": {

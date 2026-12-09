@@ -45,6 +45,8 @@ export interface SavedResult {
   channels: ChannelRecommendation[];
   reasoning?: string;
   nextSteps?: string[];
+  /** Svarene fra kjøringen (til å fylle ut quizen på nytt). */
+  inputs?: Record<string, unknown> | null;
   createdAt: Date;
 }
 

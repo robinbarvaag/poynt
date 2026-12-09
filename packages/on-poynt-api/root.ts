@@ -6,6 +6,7 @@ import { declineFeedbackRouter } from "./routers/decline-feedback";
 import { feedbackRouter } from "./routers/feedback";
 import { industryRouter } from "./routers/industry";
 import { membershipRouter } from "./routers/membership";
+import { socialRouter } from "./routers/social";
 import { taskRouter } from "./routers/task";
 import { toolResultRouter } from "./routers/tool-result";
 import { workspaceRouter } from "./routers/workspace";
@@ -30,6 +31,7 @@ export const appRouter = router({
   feedback: feedbackRouter,
   chat: chatRouter,
   courseProgress: courseProgressRouter,
+  social: socialRouter,
 });
 
 // Export type definition of API
