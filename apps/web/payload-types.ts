@@ -3544,6 +3544,15 @@ export interface Redirect {
  */
 export interface FormSubmission {
   id: number;
+  behandling?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   form: number | Form;
   /**
    * Rådataene fra skjemaet — samme svar som i oversikten over.
@@ -5653,6 +5662,7 @@ export interface FormsSelect<T extends boolean = true> {
  * via the `definition` "form-submissions_select".
  */
 export interface FormSubmissionsSelect<T extends boolean = true> {
+  behandling?: T;
   form?: T;
   submissionData?:
     | T

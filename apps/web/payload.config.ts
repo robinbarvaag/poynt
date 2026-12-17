@@ -5,7 +5,10 @@ import { resendAdapter } from "@payloadcms/email-resend";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
 import { nb } from "@payloadcms/translations/languages/nb";
-import { applyEmailDelivery } from "@poynt/email/delivery";
+import {
+  applyEmailDelivery,
+  resolveEmailDelivery,
+} from "@poynt/email/delivery";
 import { APIError, buildConfig } from "payload";
 import sharp from "sharp";
 import { withPoyntLinks } from "./lib/lexical/link-feature";
@@ -16,6 +19,7 @@ import { redirectsPlugin } from "@payloadcms/plugin-redirects";
 import { seoPlugin } from "@payloadcms/plugin-seo";
 import { stripePlugin } from "@payloadcms/plugin-stripe";
 
+import { createFieldGetter, findSubmitter } from "./lib/form-fields";
 import { MAX_UPLOAD_BYTES } from "./lib/media-limits";
 import { rateLimit } from "./lib/rate-limit";
 import {
@@ -28,6 +32,10 @@ import {
   isHoneypotFilled,
   looksLikeGibberish,
 } from "./lib/spam-heuristics";
+import {
+  type SubmissionStatus,
+  emailOutcomeFor,
+} from "./lib/submission-status";
 
 // Collections
 import { BlogPosts } from "./collections/blog-posts";
@@ -727,6 +735,13 @@ export default buildConfig({
               },
             },
           },
+          // Hva som skjedde etter innsending (Søknader, e-post) — skrives av
+          // afterChange-hooken under og vises i SubmissionView.
+          {
+            name: "behandling",
+            type: "json",
+            admin: { hidden: true },
+          },
           ...defaultFields.map((field) =>
             "name" in field && field.name === "submissionData"
               ? ({
@@ -756,10 +771,7 @@ export default buildConfig({
                 field?: string;
                 value?: string;
               }[];
-              const fieldValue = (names: string[]) =>
-                entries.find((entry) =>
-                  names.includes((entry.field ?? "").toLowerCase())
-                )?.value;
+              const fieldValue = createFieldGetter(entries);
 
               // Hele innsendingen logges ved avvisning — den lagres aldri, så
               // logglinja er eneste sjanse til å se om filteret tok riktig.
@@ -783,7 +795,7 @@ export default buildConfig({
                 );
               }
 
-              const name = fieldValue(["navn", "fulltnavn", "name"]);
+              const name = findSubmitter(entries).name;
               if (name && looksLikeGibberish(name)) {
                 console.warn(
                   `[spam] avviste innsending: navnet ser ut som tastaturmos («${name}») — ${beskrivelse()}`
@@ -809,17 +821,30 @@ export default buildConfig({
           afterChange: [
             async ({ doc, operation, req }) => {
               if (operation !== "create") return doc;
+
+              // Hva som faktisk skjedde lagres på innsendingen (`behandling`)
+              // og vises øverst i admin — se lib/submission-status.ts.
+              const emailOutcome = emailOutcomeFor(
+                !!process.env.RESEND_API_KEY,
+                resolveEmailDelivery()
+              );
+              const status: SubmissionStatus = {
+                at: "",
+                kind: "unrecognized",
+                emails: "none",
+              };
+
               try {
                 const entries = (doc.submissionData ?? []) as {
                   field: string;
                   value: string;
                 }[];
-                const get = (names: string[]) =>
-                  entries.find((e) =>
-                    names.includes((e.field ?? "").toLowerCase())
-                  )?.value;
+                const get = createFieldGetter(entries);
 
                 const { sendContactEmails } = await import("@poynt/email");
+                const { getNotificationEmails } = await import(
+                  "./lib/notification-emails"
+                );
 
                 // Venteliste-skjemaer kjennes igjen på tittelen («Venteliste
                 // – …»), ikke på feltnavn: de har bare navn/e-post, som er for
@@ -835,6 +860,8 @@ export default buildConfig({
                     depth: 0,
                   });
                   if (isWaitlistFormTitle(formDoc?.title)) {
+                    status.kind = "waitlist";
+                    const waitlistEmail = get(["epost", "email", "e-post"]);
                     await handleWaitlistSubmission({
                       req,
                       formTitle: formDoc.title,
@@ -847,17 +874,46 @@ export default buildConfig({
                         Array.isArray(formDoc.emails) &&
                         formDoc.emails.length > 0,
                     });
+                    if (waitlistEmail) {
+                      status.emails = emailOutcome;
+                      status.confirmedTo = waitlistEmail;
+                    }
                     return doc;
                   }
                 }
+
+                const notifyTo = await getNotificationEmails();
 
                 // Medlemskapssøknad har eget felt-sett (bedrift/faktura) – ingen
                 // "melding"/"epost". Gjenkjenn det og sett sammen et sammendrag.
                 const isMembership =
                   !!get(["bedriftsnavn"]) || !!get(["orgnummer"]);
                 if (isMembership) {
-                  const applicantEmail = get(["dinepost", "epost", "email"]);
-                  if (!applicantEmail) return doc;
+                  status.kind = "membership";
+                  const applicant = findSubmitter(entries);
+                  const applicantEmail = applicant.email;
+                  const applicantName = applicant.name || "Ukjent";
+                  if (!applicantEmail) {
+                    // Aldri stille: uten e-post kan søknaden ikke legges i
+                    // Søknader-innboksen, så Susanne må få vite om den.
+                    status.application = "missing-email";
+                    req.payload.logger.error(
+                      `Medlemskapssøknad uten e-postadresse (innsending ${doc.id})`
+                    );
+                    await sendContactEmails({
+                      to: notifyTo,
+                      name: "Systemvarsel",
+                      email: "",
+                      subject: "FEIL: medlemssøknad uten e-post",
+                      notificationSubject:
+                        "FEIL: medlemskapssøknad mangler e-postadresse",
+                      skipConfirmation: true,
+                      message: `En medlemskapssøknad kom inn, men jeg fant ingen e-postadresse til søkeren, så den ble IKKE lagt i Søknader-innboksen. Se Skjemaer → Innsendinger (id ${doc.id}). Sjekk at e-postfeltet i skjemaet «Medlemskapssøknad» har navnet «dinepost».\n\n${entries.map((e) => `${e.field}: ${e.value}`).join("\n")}`,
+                    });
+                    status.emails = emailOutcome;
+                    status.notified = notifyTo;
+                    return doc;
+                  }
 
                   // Speil søknaden inn i membership_application slik at
                   // partneren får en strukturert «pending → godkjenn»-innboks.
@@ -891,11 +947,11 @@ export default buildConfig({
                       ? (audienceRaw as "b2b" | "b2c" | "both")
                       : null;
 
+                    const applicationId = crypto.randomUUID();
                     await db.insert(onPoyntMembershipApplication).values({
-                      id: crypto.randomUUID(),
+                      id: applicationId,
                       status: "pending",
-                      fullName:
-                        get(["fulltnavn", "navn", "name"]) || applicantEmail,
+                      fullName: applicant.name || applicantEmail,
                       email: applicantEmail,
                       canonicalEmail: canonicalizeEmail(applicantEmail),
                       companyName: get(["bedriftsnavn"]) ?? null,
@@ -913,23 +969,30 @@ export default buildConfig({
                       rawSubmission: entries,
                       formSubmissionId: String(doc.id),
                     });
+                    status.application = "saved";
+                    status.applicationId = applicationId;
                   } catch (dbErr) {
                     // Søknaden dukker da ALDRI opp i Søknader-innboksen — si
                     // fra til oss på e-post i tillegg til loggen, med peker til
                     // innsendingen så den kan legges inn manuelt.
+                    status.application = "failed";
+                    status.applicationError =
+                      dbErr instanceof Error ? dbErr.message : String(dbErr);
                     req.payload.logger.error(
-                      `Lagring av medlemskapssøknad feilet: ${dbErr instanceof Error ? dbErr.message : dbErr}`
+                      `Lagring av medlemskapssøknad feilet: ${status.applicationError}`
                     );
                     try {
-                      const { getNotificationEmails } = await import(
-                        "./lib/notification-emails"
-                      );
                       await sendContactEmails({
-                        to: await getNotificationEmails(),
+                        to: notifyTo,
                         name: "Systemvarsel",
                         email: applicantEmail,
                         subject: "FEIL: medlemssøknad ikke lagret",
-                        message: `Medlemskapssøknaden fra ${applicantEmail} ble IKKE lagret i Søknader-innboksen (databasefeil). Selve innsendingen ligger under Innsendinger (id ${doc.id}) — legg den inn manuelt eller be om ny søknad.\n\nFeil: ${dbErr instanceof Error ? dbErr.message : dbErr}`,
+                        notificationSubject:
+                          "FEIL: medlemssøknad ikke lagret i Søknader",
+                        // Søkeren får sin bekreftelse fra utsendingen under —
+                        // feilteksten her er bare for oss.
+                        skipConfirmation: true,
+                        message: `Medlemskapssøknaden fra ${applicantEmail} ble IKKE lagret i Søknader-innboksen (databasefeil). Selve innsendingen ligger under Innsendinger (id ${doc.id}) — legg den inn manuelt eller be om ny søknad.\n\nFeil: ${status.applicationError}`,
                       });
                     } catch (notifyErr) {
                       req.payload.logger.error(
@@ -955,18 +1018,21 @@ export default buildConfig({
                     .filter(Boolean)
                     .join("\n");
 
-                  const { getNotificationEmails } = await import(
-                    "./lib/notification-emails"
-                  );
                   await sendContactEmails({
-                    to: await getNotificationEmails(),
-                    name: get(["fulltnavn", "navn", "name"]) || "Ukjent",
+                    to: notifyTo,
+                    name: applicantName,
                     email: applicantEmail,
                     subject: "Medlemskapssøknad – On Poynt",
+                    // Kontaktmalens emne («Ny henvendelse fra …») gjør at
+                    // søknaden forsvinner blant vanlige henvendelser.
+                    notificationSubject: `Ny medlemskapssøknad: ${get(["bedriftsnavn"]) ?? applicantName}`,
                     message,
                     source: get(["kilde", "source"]),
                     sourcePath: get(["sti", "path"]),
                   });
+                  status.emails = emailOutcome;
+                  status.notified = notifyTo;
+                  status.confirmedTo = applicantEmail;
                   return doc;
                 }
 
@@ -974,11 +1040,9 @@ export default buildConfig({
                 const message = get(["melding", "message", "beskjed"]);
                 if (!email || !message) return doc;
 
-                const { getNotificationEmails } = await import(
-                  "./lib/notification-emails"
-                );
+                status.kind = "contact";
                 await sendContactEmails({
-                  to: await getNotificationEmails(),
+                  to: notifyTo,
                   name: get(["navn", "name"]) || "Ukjent",
                   email,
                   phone: get(["telefon", "phone", "tlf"]),
@@ -988,10 +1052,31 @@ export default buildConfig({
                   source: get(["kilde", "source"]),
                   sourcePath: get(["sti", "path"]),
                 });
+                status.emails = emailOutcome;
+                status.notified = notifyTo;
+                status.confirmedTo = email;
               } catch (err) {
+                status.emails = "failed";
+                status.emailError =
+                  err instanceof Error ? err.message : String(err);
                 req.payload.logger.error(
-                  `Kontakt-e-post feilet: ${err instanceof Error ? err.message : err}`
+                  `Kontakt-e-post feilet: ${status.emailError}`
                 );
+              } finally {
+                status.at = new Date().toISOString();
+                try {
+                  await req.payload.update({
+                    collection: "form-submissions",
+                    id: doc.id,
+                    data: { behandling: status },
+                    req,
+                    depth: 0,
+                  });
+                } catch (statusErr) {
+                  req.payload.logger.error(
+                    `Klarte ikke lagre status på innsending ${doc.id}: ${statusErr instanceof Error ? statusErr.message : statusErr}`
+                  );
+                }
               }
               return doc;
             },
