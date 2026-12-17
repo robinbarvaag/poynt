@@ -1,6 +1,15 @@
 "use client";
 
-import { useAllFormFields } from "@payloadcms/ui";
+import {
+  type SubmissionStatusResult,
+  getSubmissionStatus,
+} from "@/admin/actions/submission-status";
+import {
+  type StatusLine,
+  describeSubmissionStatus,
+} from "@/lib/submission-status";
+import { useAllFormFields, useDocumentInfo } from "@payloadcms/ui";
+import { useEffect, useState } from "react";
 
 /**
  * Pen visning av en skjema-innsending (form-builder-pluginens Innsendinger).
@@ -56,6 +65,135 @@ interface Row {
   value: string;
 }
 
+const APPLICATION_STATUS: Record<string, string> = {
+  pending: "venter på behandling",
+  approved: "godkjent",
+  rejected: "avslått",
+};
+
+const TONE_COLOR: Record<StatusLine["tone"], string> = {
+  ok: "var(--theme-success-500)",
+  warn: "var(--theme-warning-500)",
+  error: "var(--theme-error-500)",
+};
+
+/** Bygg linjene: det hooken registrerte + fersk sjekk mot Søknader. */
+function buildLines(result: SubmissionStatusResult): {
+  lines: StatusLine[];
+  applicationId?: string;
+} {
+  const { status, isMembership, application } = result;
+  const recorded = status ? describeSubmissionStatus(status) : [];
+  const lines: StatusLine[] = [];
+
+  if (isMembership) {
+    if (application) {
+      lines.push({
+        tone: "ok",
+        topic: "application",
+        text: `Ligger i On Poynt → Søknader (${APPLICATION_STATUS[application.status] ?? application.status}).`,
+      });
+    } else {
+      // Hooken forklarer hvorfor den mangler, når den vet det.
+      const reason = recorded.filter(
+        (line) => line.topic === "application" && line.tone !== "ok"
+      );
+      lines.push(
+        ...(reason.length > 0
+          ? reason
+          : [
+              {
+                tone: "error" as const,
+                topic: "application" as const,
+                text: "Finnes IKKE i On Poynt → Søknader, så den kan ikke godkjennes derfra.",
+              },
+            ])
+      );
+    }
+  }
+
+  lines.push(...recorded.filter((line) => line.topic === "emails"));
+  if (!status) {
+    lines.push({
+      tone: "warn",
+      topic: "emails",
+      text: "Sendt inn før vi begynte å registrere hva som skjedde etterpå, så det er ukjent om det ble sendt e-post.",
+    });
+  }
+
+  return { lines, applicationId: application?.id };
+}
+
+function SubmissionStatusLines() {
+  const { id } = useDocumentInfo();
+  const [result, setResult] = useState<SubmissionStatusResult | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    getSubmissionStatus(id)
+      .then((next) => {
+        if (active) setResult(next);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const muted = {
+    margin: "0.3rem 0 0.9rem",
+    fontSize: "0.78rem",
+    color: "var(--theme-elevation-500)",
+  };
+  if (failed) return <p style={muted}>Klarte ikke hente status.</p>;
+  if (!result) return <p style={muted}>Henter status …</p>;
+
+  const { lines, applicationId } = buildLines(result);
+  return (
+    <ul
+      style={{
+        margin: "0.4rem 0 0.9rem",
+        padding: 0,
+        listStyle: "none",
+        display: "grid",
+        gap: "0.25rem",
+        fontSize: "0.8rem",
+      }}
+    >
+      {lines.map((line) => (
+        <li
+          key={line.text}
+          style={{ display: "flex", gap: "0.5rem", alignItems: "baseline" }}
+        >
+          <span
+            aria-hidden
+            style={{
+              flexShrink: 0,
+              width: "0.5rem",
+              height: "0.5rem",
+              borderRadius: "50%",
+              background: TONE_COLOR[line.tone],
+            }}
+          />
+          <span>
+            {line.text}
+            {line.topic === "application" && applicationId ? (
+              <>
+                {" "}
+                <a href={`/admin/soknader/${applicationId}`}>Åpne søknaden</a>
+              </>
+            ) : null}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export const SubmissionView = () => {
   const [fields] = useAllFormFields();
 
@@ -92,17 +230,7 @@ export const SubmissionView = () => {
       <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>
         <span aria-hidden>📨</span> Dette ble sendt inn
       </div>
-      <p
-        style={{
-          margin: "0.3rem 0 0.9rem",
-          fontSize: "0.78rem",
-          color: "var(--theme-elevation-500)",
-        }}
-      >
-        E-posten til dere (og bekreftelsen til avsenderen) er allerede sendt
-        automatisk. Medlemskapssøknader dukker i tillegg opp under On Poynt →
-        Søknader.
-      </p>
+      <SubmissionStatusLines />
 
       <div
         style={{

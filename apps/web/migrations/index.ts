@@ -95,6 +95,7 @@ import * as migration_20261105_220159_akademika_kanal from './20261105_220159_ak
 import * as migration_20261121_105227_objectkey from './20261121_105227_objectkey';
 import * as migration_20261121_111001_payload_394_fk_names from './20261121_111001_payload_394_fk_names';
 import * as migration_20261128_223106_on_poynt_social_feature from './20261128_223106_on_poynt_social_feature';
+import * as migration_20261217_191839_submission_status from './20261217_191839_submission_status';
 
 export const migrations = [
   {
@@ -580,6 +581,11 @@ export const migrations = [
   {
     up: migration_20261128_223106_on_poynt_social_feature.up,
     down: migration_20261128_223106_on_poynt_social_feature.down,
-    name: '20261128_223106_on_poynt_social_feature'
+    name: '20261128_223106_on_poynt_social_feature',
+  },
+  {
+    up: migration_20261217_191839_submission_status.up,
+    down: migration_20261217_191839_submission_status.down,
+    name: '20261217_191839_submission_status'
   },
 ];

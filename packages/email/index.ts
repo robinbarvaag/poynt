@@ -1123,6 +1123,13 @@ export async function sendContactEmails(params: {
   source?: string;
   /** Intern sporing: stien brukeren sto på da skjemaet ble åpnet. */
   sourcePath?: string;
+  /**
+   * Fast emne på varselet til Poynt — overstyrer kontaktmalens emne. For
+   * innsendinger som ikke er vanlige henvendelser (f.eks. medlemskapssøknad).
+   */
+  notificationSubject?: string;
+  /** Send bare varselet, ingen bekreftelse til avsender (f.eks. systemvarsler). */
+  skipConfirmation?: boolean;
 }): Promise<void> {
   if (!process.env.RESEND_API_KEY) return;
 
@@ -1162,13 +1169,21 @@ export async function sendContactEmails(params: {
       await sendEmail({
         from,
         to: notifyTo,
-        replyTo: params.email,
-        subject: template.subject || `Ny henvendelse fra ${params.name}`,
+        replyTo: params.email || undefined,
+        subject:
+          params.notificationSubject ||
+          template.subject ||
+          `Ny henvendelse fra ${params.name}`,
         html,
       });
     } catch (error) {
       notifyError = error;
     }
+  }
+
+  if (params.skipConfirmation || !params.email) {
+    if (notifyError) throw notifyError;
+    return;
   }
 
   const confirmationTemplate = applyTemplate(
