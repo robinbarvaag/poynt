@@ -56,6 +56,7 @@ export function EventLog({ events }: { events: RecentEvent[] }) {
           <TableRow className="hover:bg-transparent">
             <TableHead>Når</TableHead>
             <TableHead>Hva</TableHead>
+            <TableHead>Kjede</TableHead>
             <TableHead>Butikk</TableHead>
             <TableHead className="text-right">Før → etter</TableHead>
             <TableHead>Merknad</TableHead>
@@ -77,10 +78,11 @@ export function EventLog({ events }: { events: RecentEvent[] }) {
                 </Badge>
               </TableCell>
               <TableCell>
+                {SOURCE_LABEL[event.sourceKey] ?? event.sourceKey}
+              </TableCell>
+              <TableCell>
                 <span className="font-medium">
-                  {event.storeName ??
-                    SOURCE_LABEL[event.sourceKey] ??
-                    event.sourceKey}
+                  {event.storeName ?? "Hele kjeden"}
                 </span>
                 {event.city && (
                   <span className="text-muted-foreground"> · {event.city}</span>
